@@ -158,5 +158,17 @@ export const industryServedSchema = z.object({
   active: z.boolean().default(true),
 });
 
+// ===== Testimonial =====
+export const testimonialSchema = z.object({
+  name: z.string().min(1, "Nama wajib").max(120),
+  company: z.string().max(120).optional().nullable(),
+  position: z.string().max(120).optional().nullable(),
+  content: z.string().min(1, "Konten testimoni wajib").max(1000),
+  rating: z.number().int().min(1).max(5).default(5),
+  active: z.boolean().default(true),
+  order: z.number().int().min(0).max(9999).default(0),
+});
+
 export type FaqInput = z.infer<typeof faqSchema>;
 export type IndustryServedInput = z.infer<typeof industryServedSchema>;
+export type TestimonialInput = z.infer<typeof testimonialSchema>;

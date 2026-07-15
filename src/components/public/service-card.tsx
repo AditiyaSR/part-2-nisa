@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -51,17 +52,22 @@ interface ServiceCardProps {
 }
 
 /**
- * Premium industrial service card — mirrors ProductCard pattern but for services.
- * - Icon fallback: Wrench (repair-maintenance) / Hammer (pembuatan-manufacturing).
- * - Image + name wrapped in a single `<Link>` to `/services/[slug]`.
- * - Hover overlay on the image: "Lihat detail" with arrow icon.
- * - Featured badge + category label.
- * - Shows processSteps count ("X langkah proses") if available.
- * - "Tambah ke Inquiry" button (independent — not inside the link) with type="service".
+ * Premium industrial service card — enhanced with:
+ * - Amber glow on hover border
+ * - Image zoom with slight rotation on hover
+ * - Shimmer sweep on first render
+ * - Mirrors ProductCard pattern but for services.
  */
 export function ServiceCard({ service, className }: ServiceCardProps) {
   const addItem = useCart((s) => s.addItem);
   const openCart = useCart((s) => s.openCart);
+
+  // Track first render for shimmer
+  const [shimmerDone, setShimmerDone] = React.useState(false);
+  React.useEffect(() => {
+    const timer = setTimeout(() => setShimmerDone(true), 2500);
+    return () => clearTimeout(timer);
+  }, []);
 
   const processStepCount = React.useMemo(() => {
     const steps = service.processSteps ?? [];
@@ -87,7 +93,11 @@ export function ServiceCard({ service, className }: ServiceCardProps) {
 
   return (
     <article
-      className={cn("industrial-card group flex flex-col", className)}
+      className={cn(
+        "industrial-card amber-glow-hover shimmer-sweep group flex flex-col",
+        shimmerDone && "shimmer-done",
+        className,
+      )}
       aria-labelledby={`service-${service.id}-title`}
     >
       {/* ===== Linked block: image + name ===== */}
@@ -99,13 +109,19 @@ export function ServiceCard({ service, className }: ServiceCardProps) {
         {/* Image area */}
         <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-border bg-muted">
           {service.image ? (
-            <Image
-              src={service.image}
-              alt={service.name}
-              fill
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
-            />
+            <motion.div
+              className="absolute inset-0"
+              whileHover={{ scale: 1.08, rotate: 0.5 }}
+              transition={{ duration: 0.5, ease: "easeOut" }}
+            >
+              <Image
+                src={service.image}
+                alt={service.name}
+                fill
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                className="object-cover"
+              />
+            </motion.div>
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent">
               <ServiceCategoryGlyph

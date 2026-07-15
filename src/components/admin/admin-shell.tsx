@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   Loader2,
   LogOut,
+  MessageSquareQuote,
   MessageSquareText,
   Package,
   Settings,
@@ -65,6 +66,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Layanan", href: "/admin/services", icon: Wrench },
   { label: "Kategori", href: "/admin/categories", icon: FolderTree },
   { label: "Inquiry", href: "/admin/inquiries", icon: MessageSquareText },
+  { label: "Testimoni", href: "/admin/testimonials", icon: MessageSquareQuote },
   { label: "FAQ", href: "/admin/faqs", icon: HelpCircle },
   { label: "Industri", href: "/admin/industries", icon: Factory },
   {
@@ -99,6 +101,7 @@ function getCrumb(pathname: string): { label: string; href?: string }[] {
     services: "Layanan",
     categories: "Kategori",
     inquiries: "Inquiry",
+    testimonials: "Testimoni",
     faqs: "FAQ",
     industries: "Industri",
     profile: "Profil Perusahaan",

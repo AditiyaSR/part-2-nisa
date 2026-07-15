@@ -29,6 +29,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { db } from "@/lib/db";
 import { EmptyState } from "@/components/public/empty-state";
+import { InquiryChart } from "@/components/admin/inquiry-chart";
+import { PopularProducts } from "@/components/admin/popular-products";
 
 export const dynamic = "force-dynamic";
 
@@ -174,6 +176,12 @@ export default async function AdminDashboardPage() {
           icon={MessageSquareText}
           hint="Submission via WhatsApp"
         />
+      </div>
+
+      {/* Charts row */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <InquiryChart />
+        <PopularProducts />
       </div>
 
       <Card>

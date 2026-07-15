@@ -153,8 +153,7 @@ export function CartDrawer() {
       <SheetContent
         side="right"
         className={cn(
-          "flex w-full flex-col gap-0 p-0 sm:max-w-lg",
-          // Make sure the built-in close (top-4 right-4) has breathing room
+          "glass flex w-full flex-col gap-0 p-0 sm:max-w-lg",
         )}
       >
         <SheetHeader className="gap-2 border-b border-border pr-12">

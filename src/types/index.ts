@@ -143,3 +143,15 @@ export interface IndustryServed {
   order: number;
   active: boolean;
 }
+
+// ===== Testimonial =====
+export interface Testimonial {
+  id: string;
+  name: string;
+  company?: string | null;
+  position?: string | null;
+  content: string;
+  rating: number;
+  active: boolean;
+  order: number;
+}

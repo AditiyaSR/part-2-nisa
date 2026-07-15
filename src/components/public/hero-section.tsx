@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import {
   ArrowRight,
   CalendarClock,
@@ -29,11 +29,119 @@ const trustIndicators = [
   { icon: CalendarClock, label: "Sejak 2003" },
 ];
 
+/** Floating particle dots for the hero background */
+function HeroParticles() {
+  // Deterministic particle positions so they don't shift on re-render
+  const particles = React.useMemo(() => {
+    const count = 18;
+    return Array.from({ length: count }, (_, i) => ({
+      id: i,
+      x: Math.round(((i * 37 + 13) % 100)),
+      y: Math.round(((i * 53 + 7) % 100)),
+      size: 2 + (i % 3),
+      duration: 6 + (i % 5) * 2,
+      delay: i * 0.4,
+    }));
+  }, []);
+
+  return (
+    <div className="absolute inset-0 -z-5 overflow-hidden" aria-hidden="true">
+      {particles.map((p) => (
+        <motion.span
+          key={p.id}
+          className="absolute rounded-full bg-[var(--accent-amber)]"
+          style={{
+            left: `${p.x}%`,
+            top: `${p.y}%`,
+            width: p.size,
+            height: p.size,
+          }}
+          animate={{
+            y: [0, -30, -60, -30, 0],
+            opacity: [0.15, 0.5, 0.3, 0.5, 0.15],
+          }}
+          transition={{
+            duration: p.duration,
+            delay: p.delay,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Character-by-character reveal for the headline */
+function HeadlineReveal({ text }: { text: string }) {
+  // Split into words to preserve spaces
+  const words = text.split(" ");
+
+  const container = {
+    hidden: {},
+    visible: {
+      transition: {
+        staggerChildren: 0.03,
+        delayChildren: 0.3,
+      },
+    },
+  };
+
+  const child = {
+    hidden: { opacity: 0, y: 20, filter: "blur(4px)" },
+    visible: {
+      opacity: 1,
+      y: 0,
+      filter: "blur(0px)",
+      transition: {
+        duration: 0.4,
+        ease: [0.25, 0.1, 0.25, 1],
+      },
+    },
+  };
+
+  return (
+    <motion.h1
+      className="text-4xl font-bold leading-[1.1] tracking-tight text-primary-foreground text-shadow-industrial sm:text-5xl md:text-6xl animate-gradient-shift"
+      style={{
+        background:
+          "linear-gradient(135deg, var(--primary-foreground) 0%, var(--accent-amber) 50%, var(--primary-foreground) 100%)",
+        backgroundSize: "200% 200%",
+        WebkitBackgroundClip: "text",
+        backgroundClip: "text",
+        WebkitTextFillColor: "transparent",
+        color: "transparent",
+      }}
+      variants={container}
+      initial="hidden"
+      animate="visible"
+    >
+      {words.map((word, wi) => (
+        <span key={wi} className="inline-flex">
+          {word.split("").map((char, ci) => (
+            <motion.span
+              key={`${wi}-${ci}`}
+              variants={child}
+              className="inline-block"
+              style={{ whiteSpace: "pre" }}
+            >
+              {char}
+            </motion.span>
+          ))}
+          {wi < words.length - 1 && <span className="inline-block">&nbsp;</span>}
+        </span>
+      ))}
+    </motion.h1>
+  );
+}
+
 /**
  * Premium industrial hero.
  * - Dark navy gradient + engineering grid overlay + hero image background.
+ * - Floating particles in the background.
+ * - Character-by-character headline reveal with gradient shift.
+ * - Parallax on hero image.
  * - 2-col desktop (text left, visual right), 1-col mobile.
- * - Framer-motion fade-up entrance animations.
  * - Falls back to sensible defaults if `hero` is null.
  */
 export function HeroSection({ hero, whatsappNumber }: HeroSectionProps) {
@@ -53,21 +161,42 @@ export function HeroSection({ hero, whatsappNumber }: HeroSectionProps) {
 
   const isExternalSecondary = secondaryCtaHref.startsWith("http");
 
+  // Parallax effect on hero image
+  const sectionRef = React.useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+  const imageY = useTransform(scrollYProgress, [0, 1], [0, 80]);
+
+  // Detect reduced motion
+  const [reducedMotion, setReducedMotion] = React.useState(false);
+  React.useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       className="relative isolate overflow-hidden bg-primary text-primary-foreground min-h-[500px] md:min-h-[600px]"
       aria-label="Hero — CV. DUTA ENGINEERING"
     >
       {/* ===== Background layers ===== */}
       <div className="absolute inset-0 -z-20" aria-hidden="true">
-        <Image
-          src="/images/hero-mechanical-seal.png"
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover opacity-20"
-        />
+        <motion.div style={{ y: reducedMotion ? 0 : imageY }} className="absolute inset-0">
+          <Image
+            src="/images/hero-mechanical-seal.png"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover opacity-20"
+          />
+        </motion.div>
       </div>
       <div
         className="absolute inset-0 -z-10 bg-gradient-to-br from-primary via-primary/95 to-primary"
@@ -82,6 +211,8 @@ export function HeroSection({ hero, whatsappNumber }: HeroSectionProps) {
         className="absolute inset-0 -z-10 bg-amber-radial opacity-60"
         aria-hidden="true"
       />
+      {/* Floating particles */}
+      {!reducedMotion && <HeroParticles />}
       {/* Diagonal stripes accent at bottom edge */}
       <div
         className="absolute bottom-0 left-0 right-0 h-1 bg-diagonal-stripes opacity-50"
@@ -97,26 +228,45 @@ export function HeroSection({ hero, whatsappNumber }: HeroSectionProps) {
           className="flex flex-col gap-6"
         >
           {/* Badge */}
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-primary-foreground/20 bg-primary-foreground/10 px-3 py-1.5 text-xs font-medium text-primary-foreground/90 backdrop-blur">
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+            className="inline-flex w-fit items-center gap-2 rounded-full border border-primary-foreground/20 bg-primary-foreground/10 px-3 py-1.5 text-xs font-medium text-primary-foreground/90 backdrop-blur"
+          >
             <span
-              className="size-1.5 rounded-full bg-[var(--accent-amber)]"
+              className="size-1.5 rounded-full bg-[var(--accent-amber)] animate-pulse"
               aria-hidden="true"
             />
             {badgeText}
-          </div>
+          </motion.div>
 
-          {/* Headline */}
-          <h1 className="text-4xl font-bold leading-[1.1] tracking-tight text-primary-foreground text-shadow-industrial sm:text-5xl md:text-6xl">
-            {headline}
-          </h1>
+          {/* Headline — character reveal */}
+          {reducedMotion ? (
+            <h1 className="text-4xl font-bold leading-[1.1] tracking-tight text-primary-foreground text-shadow-industrial sm:text-5xl md:text-6xl">
+              {headline}
+            </h1>
+          ) : (
+            <HeadlineReveal text={headline} />
+          )}
 
           {/* Subheadline */}
-          <p className="max-w-prose text-base text-primary-foreground/80 sm:text-lg">
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.8 }}
+            className="max-w-prose text-base text-primary-foreground/80 sm:text-lg"
+          >
             {subheadline}
-          </p>
+          </motion.p>
 
           {/* CTAs */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 1.0 }}
+            className="flex flex-col gap-3 sm:flex-row sm:items-center"
+          >
             <Link
               href={primaryCtaHref}
               className="btn-industrial w-full bg-[var(--accent-amber)] text-[oklch(0.18_0.02_255)] hover:bg-[var(--accent-amber)] sm:w-auto"
@@ -132,10 +282,15 @@ export function HeroSection({ hero, whatsappNumber }: HeroSectionProps) {
             >
               {secondaryCtaText}
             </Link>
-          </div>
+          </motion.div>
 
           {/* Trust indicators */}
-          <ul className="mt-2 grid grid-cols-2 gap-3 border-t border-primary-foreground/15 pt-6 sm:grid-cols-4">
+          <motion.ul
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 1.2 }}
+            className="mt-2 grid grid-cols-2 gap-3 border-t border-primary-foreground/15 pt-6 sm:grid-cols-4"
+          >
             {trustIndicators.map(({ icon: Icon, label }) => (
               <li key={label} className="flex items-start gap-2">
                 <Icon
@@ -147,7 +302,7 @@ export function HeroSection({ hero, whatsappNumber }: HeroSectionProps) {
                 </span>
               </li>
             ))}
-          </ul>
+          </motion.ul>
         </motion.div>
 
         {/* ===== Right visual ===== */}
@@ -158,23 +313,28 @@ export function HeroSection({ hero, whatsappNumber }: HeroSectionProps) {
           className="relative"
         >
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-primary-foreground/20 shadow-2xl">
-            <Image
-              src="/images/hero-mechanical-seal.png"
-              alt="Mechanical seal presisi tinggi untuk pompa industri"
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover"
-            />
+            <motion.div
+              style={{ y: reducedMotion ? 0 : imageY }}
+              className="absolute inset-0"
+            >
+              <Image
+                src="/images/hero-mechanical-seal.png"
+                alt="Mechanical seal presisi tinggi untuk pompa industri"
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, 50vw"
+                className="object-cover"
+              />
+            </motion.div>
             <div
               className="absolute inset-0 bg-gradient-to-t from-primary/40 to-transparent"
               aria-hidden="true"
             />
           </div>
 
-          {/* Floating spec card (bottom-left) */}
-          <div className="absolute -bottom-5 -left-3 w-56 rounded-lg border border-border bg-background/95 p-4 shadow-xl backdrop-blur animate-float sm:-left-6">
-            <div className="flex items-center gap-2.5">
+          {/* Floating spec card (bottom-left) — glassmorphism */}
+          <div className="absolute -bottom-5 -left-3 w-56 rounded-lg glass-strong p-4 shadow-xl animate-float sm:-left-6">
+            <div className="relative flex items-center gap-2.5">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-[var(--accent-amber)]/15">
                 <Sparkles
                   className="size-4 text-amber-accent"
@@ -192,8 +352,8 @@ export function HeroSection({ hero, whatsappNumber }: HeroSectionProps) {
             </div>
           </div>
 
-          {/* Top-right est. badge */}
-          <div className="absolute -right-3 -top-3 hidden items-center gap-1.5 rounded-full border border-primary-foreground/20 bg-primary/90 px-3 py-1.5 text-xs font-medium text-primary-foreground backdrop-blur sm:flex">
+          {/* Top-right est. badge — glassmorphism */}
+          <div className="absolute -right-3 -top-3 hidden items-center gap-1.5 rounded-full glass px-3 py-1.5 text-xs font-medium text-primary-foreground sm:flex">
             <CircleDot
               className="size-3.5 text-amber-accent"
               aria-hidden="true"

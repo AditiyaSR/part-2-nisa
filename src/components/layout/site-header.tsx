@@ -34,9 +34,20 @@ export function SiteHeader() {
   const [mounted, setMounted] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
+  const [scrolled, setScrolled] = React.useState(false);
 
   React.useEffect(() => {
     setMounted(true);
+  }, []);
+
+  // Detect scroll position for glassmorphism effect
+  React.useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 10);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   // Close mobile sheet on route change.
@@ -53,7 +64,12 @@ export function SiteHeader() {
   const whatsappUrl = `https://wa.me/${siteConfig.whatsappNumber}`;
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-md">
+    <header className={cn(
+      "sticky top-0 z-50 w-full border-b transition-all duration-300",
+      scrolled
+        ? "glass border-border/50 shadow-sm"
+        : "border-border bg-background/80 backdrop-blur-md",
+    )}>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* ===== Left: Logo ===== */}
         <Link

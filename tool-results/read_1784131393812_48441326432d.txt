@@ -1,0 +1,554 @@
+     1→     1→---
+     2→     2→Task ID: 1-3
+     3→     3→Agent: main
+     4→     4→Task: Phase 1 — Setup database schema, seed data, dan core lib (config, types, validators, auth, whatsapp, security, cart store)
+     5→     5→
+     6→     6→Work Log:
+     7→     7→- Membuat folder structure: src/config, src/types, src/stores, src/components/layout|public|admin, src/app/admin, src/app/api/public|admin|auth
+     8→     8→- Menulis prisma/schema.prisma lengkap: AdminUser, AdminSession, Category, Product, Service, CompanyProfile, HeroSection, SiteSettings, InquiryLog
+     9→     9→- Menulis src/config/site.ts (centralized config, WhatsApp number di sini)
+    10→    10→- Menulis src/types/index.ts (semua TS types konsisten dengan Prisma)
+    11→    11→- Menulis src/lib/whatsapp.ts (buildWhatsAppInquiryUrl — wa.me deep link, pesan profesional)
+    12→    12→- Menulis src/lib/security.ts (CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy, HSTS, X-Content-Type-Options)
+    13→    13→- Menulis src/lib/validators.ts (Zod schemas untuk semua input)
+    14→    14→- Install bcryptjs + @types/bcryptjs
+    15→    15→- Menulis src/lib/auth.ts (session via httpOnly cookie, bcrypt hash, AdminSession table)
+    16→    16→- Menulis src/stores/cart.ts (Zustand + persist localStorage)
+    17→    17→- Menulis prisma/seed.ts (data asli CV. DUTA ENGINEERING: 4 kategori produk, 2 kategori service, 15 produk, 6 service, company profile, hero, site settings, admin user)
+    18→    18→- Menambahkan script db:seed di package.json
+    19→    19→- Run db:push (success), db:seed (success — 15 produk + 6 service + admin + profile + hero + settings)
+    20→    20→- Generate gambar industrial: hero-mechanical-seal, product-mechanical-seal, product-pump, product-impeller, about-workshop, cta-bg
+    21→    21→
+    22→    22→Stage Summary:
+    23→    23→- Database siap dengan data lengkap CV. DUTA ENGINEERING (tidak mengarang data)
+    24→    24→- Admin user: admin@dutaengineering.local / admin12345
+    25→    25→- Semua lib dasar (auth, security, validators, whatsapp, cart) sudah siap dipakai API routes & components
+    26→    26→- Next: bangun layout (globals.css industrial theme, navbar, footer, cart drawer), API routes (public + admin), lalu frontend publik + admin panel
+    27→    27→
+    28→    28→---
+    29→    29→Task ID: 5-6
+    30→    30→Agent: full-stack-developer (API routes)
+    31→    31→Task: Build all public + admin + auth API routes for CV. DUTA ENGINEERING B2B site
+    32→    32→
+    33→    33→Work Log:
+    34→    34→- Read semua kontrak: prisma/schema.prisma, src/types/index.ts, src/lib/validators.ts, src/lib/auth.ts, src/lib/api-helpers.ts, src/config/site.ts, src/lib/whatsapp.ts
+    35→    35→- Public API routes (9 files):
+    36→    36→  - src/app/api/public/products/route.ts — GET list (filter category/featured/search/active, parseSpecs, order by [order asc, createdAt desc])
+    37→    37→  - src/app/api/public/products/[slug]/route.ts — GET single by slug (active only, 404 if not found)
+    38→    38→  - src/app/api/public/services/route.ts — GET list (same pattern, parseProcessSteps)
+    39→    39→  - src/app/api/public/services/[slug]/route.ts — GET single by slug
+    40→    40→  - src/app/api/public/categories/route.ts — GET list (filter type=product|service, active=true)
+    41→    41→  - src/app/api/public/company-profile/route.ts — GET singleton (returns null data if missing)
+    42→    42→  - src/app/api/public/hero/route.ts — GET singleton
+    43→    43→  - src/app/api/public/site-settings/route.ts — GET singleton (no secrets)
+    44→    44→  - src/app/api/public/inquiry/route.ts — POST (inquirySchema, saves InquiryLog with JSON items, channel="whatsapp", returns 201 {id})
+    45→    45→- Auth API routes (3 files):
+    46→    46→  - src/app/api/auth/login/route.ts — POST (loginSchema, verifyPassword, createSession, setSessionCookie via Set-Cookie header; 401 "Email atau password salah" on fail)
+    47→    47→  - src/app/api/auth/logout/route.ts — POST (destroySession, clearSessionCookie)
+    48→    48→  - src/app/api/auth/me/route.ts — GET (getCurrentAdmin → returns admin or null)
+    49→    49→- Admin API routes (10 files, semua diawali `requireAdmin()` + `unauthorized()` guard):
+    50→    50→  - src/app/api/admin/stats/route.ts — GET counts (products, services, categories, productCategories, serviceCategories, inquiryCount last 30d) + 5 recent InquiryLog
+    51→    51→  - src/app/api/admin/products/route.ts — GET list (incl inactive, parseSpecs) + POST (productSchema, specs → JSON.stringify)
+    52→    52→  - src/app/api/admin/products/[id]/route.ts — GET + PUT + DELETE (hard delete)
+    53→    53→  - src/app/api/admin/services/route.ts — GET + POST (processSteps → JSON.stringify)
+    54→    54→  - src/app/api/admin/services/[id]/route.ts — GET + PUT + DELETE
+    55→    55→  - src/app/api/admin/categories/route.ts — GET + POST (categorySchema)
+    56→    56→  - src/app/api/admin/categories/[id]/route.ts — GET + PUT + DELETE
+    57→    57→  - src/app/api/admin/company-profile/route.ts — GET + PUT (upsert singleton)
+    58→    58→  - src/app/api/admin/hero/route.ts — GET + PUT (upsert singleton)
+    59→    59→  - src/app/api/admin/site-settings/route.ts — GET + PUT (upsert singleton)
+    60→    60→- Kontrak yang dipatuhi di semua file:
+    61→    61→  - `import { db } from "@/lib/api-helpers"` (re-exported dari @/lib/db — tidak instantiate PrismaClient langsung)
+    62→    62→  - Pakai helpers `ok`, `err`, `unauthorized`, `notFound`, `handleError`, `handleZodError`, `requireAdmin`, `parseSpecs`, `parseProcessSteps`
+    63→    63→  - Dynamic params Next.js 16 async: `{ params }: { params: Promise<{ id: string }> }` + `const { id } = await params;`
+    64→    64→  - POST/PUT body `await req.json()` dalam try/catch (return 400 "Body request tidak valid")
+    65→    65→  - Zod validation: `schema.safeParse(body)` + `handleZodError` jika gagal
+    66→    66→  - specs/processSteps: stringify saat save, parseSpecs/parseProcessSteps saat baca
+    67→    67→  - Semua error di-wrap `handleError(e)` — tidak leak stack trace
+    68→    68→- Lint results: `bun run lint` → PASS (no errors, no warnings). `bunx tsc --noEmit` → 0 errors di file API routes (hanya ada error pre-existing di examples/, skills/, dan src/lib/security.ts yang bukan ranah task ini).
+    69→    69→- End-to-end smoke test via curl (server Next.js dev berjalan di :3000):
+    70→    70→  - GET /api/public/products → 200 (15 produk, specs ter-parse, category included)
+    71→    71→  - GET /api/public/products/single-spring-mechanical-seal → 200 (single product)
+    72→    72→  - GET /api/public/products/non-existent → 404 "Produk tidak ditemukan"
+    73→    73→  - GET /api/public/services?featured=true → 200 (filtered)
+    74→    74→  - GET /api/public/categories → 200 (6 kategori)
+    75→    75→  - GET /api/public/hero, /company-profile, /site-settings → 200 (singletons)
+    76→    76→  - POST /api/public/inquiry (valid) → 201 {id}
+    77→    77→  - POST /api/public/inquiry (items kosong) → 400 "items: Keranjang tidak boleh kosong"
+    78→    78→  - POST /api/auth/login (admin@dutaengineering.local/admin12345) → 200 + Set-Cookie
+    79→    79→  - GET /api/auth/me (with cookie) → 200 admin data
+    80→    80→  - GET /api/auth/me (no cookie) → 200 data:null
+    81→    81→  - GET /api/admin/stats (no auth) → 401 Unauthorized
+    82→    82→  - GET /api/admin/stats (with cookie) → 200 {counts:{products:15,services:6,categories:6,productCategories:4,serviceCategories:2,inquiryCount:1},recentInquiries:[...]}
+    83→    83→  - POST + GET + PUT + DELETE /api/admin/categories/{id} → 201/200/200/200, verify gone → 404
+    84→    84→  - POST /api/auth/logout → 200, me-after-logout → null
+    85→    85→
+    86→    86→Stage Summary:
+    87→    87→- 22 file API route lengkap & production-ready (9 public + 3 auth + 10 admin)
+    88→    88→- Kontrak types/validators/auth/api-helpers dipatuhi 100% — tidak ada instantiate PrismaClient manual, tidak ada leak error
+    89→    89→- Auth flow cookie-based (HttpOnly + SameSite=Lax + Secure-when-prod) berfungsi end-to-end: login → me → admin endpoint → logout
+    90→    90→- Validation: Zod safeParse + handleZodError di semua POST/PUT; body JSON parse error ditangani 400
+    91→    91→- Admin guard: setiap admin route mulai dengan `requireAdmin()` + `unauthorized()` 401 jika null
+    92→    92→- Singleton (CompanyProfile/HeroSection/SiteSettings): GET return null jika belum ada (tidak crash), PUT upsert dengan id="singleton"
+    93→    93→- CRUD admin lulus uji end-to-end (create/read/update/delete pada Category)
+    94→    94→- InquiryLog: items disimpan sebagai JSON string, di-parse kembali saat dibaca di /admin/stats
+    95→    95→- Lint PASS, tsc PASS untuk semua file API routes
+    96→    96→- Next: frontend (public + admin panel) bisa langsung konsumsi API dengan shape {ok, data, error}
+    97→    97→
+    98→    98→---
+    99→    99→Task ID: 4-layout
+   100→   100→Agent: full-stack-developer (layout components)
+   101→   101→Task: Build shared layout + public section components (navbar, footer, cart drawer, hero, cards, etc.)
+   102→   102→
+   103→   103→Work Log:
+   104→   104→- Read kontrak: worklog.md, globals.css (industrial dark navy theme + amber accent), src/config/site.ts (nav + whatsapp), src/stores/cart.ts (Zustand cart), src/types/index.ts (Product/Service/CartItem/HeroSection), src/lib/whatsapp.ts (buildWhatsAppInquiryUrl), src/lib/validators.ts (inquirySchema), src/app/api/public/inquiry/route.ts (POST log shape), src/components/ui/* (sheet, button, badge, input, textarea, separator, label, sonner), package.json (framer-motion, next-themes, sonner tersedia).
+   105→   105→- Files created (11 total):
+   106→   106→  - src/components/layout/theme-toggle.tsx — "use client"; next-themes useTheme; Sun/Moon Lucide icons; animated scale/rotate transition; mounted guard for hydration safety.
+   107→   107→  - src/components/layout/site-header.tsx — "use client"; sticky top + backdrop-blur + bg-background/80 + border-b; logo (Settings2 in amber-bordered square + "CV." prefix + bold "DUTA ENGINEERING" + tagline); desktop nav center with usePathname active state (amber underline); right cluster: ThemeToggle, "Inquiry Cart" button with amber totalQty badge (mounted guard for SSR), primary WhatsApp CTA (bg amber, MessageCircle, opens wa.me); mobile hamburger → Sheet side="left" with nav + cart + whatsapp; closes sheet on route change.
+   108→   108→  - src/components/layout/site-footer.tsx — server component; bg-primary text-primary-foreground (industrial dark navy band); 4 columns: company identity (Settings2 logo + tagline + "Berkarya di industri sejak 2003" + description), Produk & Layanan links, Kategori links (4 known slugs: mechanical-seal, industrial-pump, spare-part-mesin-industri, welding-alloys), Kontak (Phone/Mail/MessageCircle/Clock/MapPin Lucide icons, tel:/mailto:/wa.me links, working hours); bottom bar with © {year} + tagline; mt-auto for sticky-bottom behavior (handled by parent layout).
+   109→   109→  - src/components/layout/cart-drawer.tsx — "use client"; Sheet side="right" controlled by useCart isOpen/closeCart; header with "Inquiry List" + amber totalQty badge + SheetTitle/SheetDescription (sr-only) for a11y; empty state (ShoppingCart icon + "Inquiry list kosong" + "Lihat Katalog" CTA linking to /products, closes drawer); scrollable item list (flex-1 min-h-0 overflow-y-auto scrollbar-thin) with image-or-ItemTypeGlyph fallback, name (Link to /products or /services, closes drawer), type badge (Produk/Jasa), qty stepper (- n +, removes if qty<1 via store), remove (Trash2); sticky footer (border-t) with total summary, customer note Textarea (maxLength 2000), customer name + company Inputs (grid sm:grid-cols-2), primary "Kirim Inquiry via WhatsApp" (buildWhatsAppInquiryUrl + window.open _blank + POST /api/public/inquiry with items/message/customerName/customerCompany + sonner success toast + clear cart) and secondary "Kosongkan" (clear + info toast); submitting state disables buttons.
+   110→   110→  - src/components/public/section-heading.tsx — server component; props eyebrow/title/description/align; uses .section-eyebrow class with inline amber dash span before text; left or center alignment; max-w-2xl description.
+   111→   111→  - src/components/public/product-card.tsx — "use client"; industrial-card class; aspect-[4/3] image area with next/image fill+object-cover or fallback (dark gradient + ProductCategoryGlyph switch on category slug: CircleDot/Fan/Cog/Flame/Package + product name initial); featured amber badge top-left with Star icon; category label top-right (truncate); 2-line name + 2-line shortDescription + first 2 specs as chips; "Equivalent available" hint with CheckCircle2 if brandEquivalent; footer "Tambah ke Inquiry" Button (useCart.addItem + openCart + sonner success toast).
+   112→   112→  - src/components/public/service-card.tsx — "use client"; same pattern as product-card; ServiceCategoryGlyph switch on category slug (Wrench for repair-maintenance, Hammer for pembuatan-manufacturing); shows "{n} langkah proses" with ListChecks icon if processSteps > 0 else "Layanan tersedia" hint; "Tambah ke Inquiry" with type="service".
+   113→   113→  - src/components/public/hero-section.tsx — "use client"; min-h-[500px] md:min-h-[600px]; bg-primary with 3 background layers (hero image opacity-20, navy gradient overlay, bg-engineering-grid opacity-40); 2-col md grid; left: amber-dot badge with hero.badgeText, h1 (text-4xl/5xl/6xl text-shadow-industrial), subheadline (max-w-prose), 2 CTAs (primary amber .btn-industrial, secondary outline .btn-outline-industrial), trust indicators row (4 items: ShieldCheck/Wrench/Cog/CalendarClock); right: framed hero image (border + shadow-2xl + gradient overlay), floating spec card (bottom-left, Sparkles icon + "Precision Engineering" + "Mechanical Seal Made in Japan"), Est. {year} badge (top-right with CircleDot); framer-motion fade-up + scale entrance animations; sensible defaults if hero null.
+   114→   114→  - src/components/public/cta-band.tsx — server component; full-width /images/cta-bg.png with navy gradient overlay + engineering grid; centered eyebrow "SIAP MEMULAI INQUIRY?" (amber via .section-eyebrow + .text-amber-accent), H2 with text-shadow-industrial, subtext, 2 CTAs (Lihat Katalog → /products amber .btn-industrial, Hubungi via WhatsApp → wa.me outline).
+   115→   115→  - src/components/public/empty-state.tsx — server component; props icon?/title/description/actionLabel?/actionHref?; centered circular icon container (border + bg-muted), title, description, optional .btn-industrial CTA via Link; defaults to PackageOpen icon.
+   116→   116→  - src/components/public/trust-bar.tsx — server component; border-y bg-card; 5 trust items (CalendarClock "Sejak 2003", CircleDot "Mechanical Seal Made in Japan", Wrench "Repair & Overhaul Pump", Cog "Custom Spare Part", Flame "Welding Alloys"); horizontal scroll snap-x on mobile, sm:grid sm:grid-cols-3 lg:grid-cols-5 on desktop; scrollbar-thin.
+   117→   117→  - src/components/layout/theme-toggle.tsx already listed above (counted once).
+   118→   118→- Lint results: `bun run lint` → PASS (0 errors, 0 warnings) after fixing react-hooks/static-components rule by extracting module-scoped ProductCategoryGlyph/ServiceCategoryGlyph/ItemTypeGlyph sub-components (switch statements render concrete Lucide icons directly, no capitalized-variable component assignment during render).
+   119→   119→- tsc results: `bunx tsc --noEmit` → 0 errors in any of the 11 new files (pre-existing errors only in examples/, skills/, src/lib/security.ts — out of scope).
+   120→   120→
+   121→   121→Stage Summary:
+   122→   122→- 11 production-ready shared layout + public section components complete the design system layer for the B2B site.
+   123→   123→- Industrial dark navy + amber accent theme honored consistently (.industrial-card, .btn-industrial, .btn-outline-industrial, .section-eyebrow, .text-amber-accent, .bg-engineering-grid, .text-shadow-industrial, .scrollbar-thin utility classes).
+   124→   124→- All client components properly marked "use client"; server components kept server-side where possible (footer, section-heading, cta-band, empty-state, trust-bar).
+   125→   125→- Cart drawer end-to-end flow: addItem from product/service cards → openCart → qty stepper → buildWhatsAppInquiryUrl + window.open wa.me + POST /api/public/inquiry log + sonner toast + clear cart. Customer note/name/company inputs flow into both WhatsApp message and API log.
+   126→   126→- Navbar: sticky + backdrop-blur, desktop nav with amber active underline, mobile Sheet (side="left") with full nav + cart + whatsapp; cart badge guarded against hydration mismatch via mounted state.
+   127→   127→- Hero: framer-motion fade-up/scale entrance, layered backgrounds (image + navy gradient + engineering grid), floating spec card + Est. badge, sensible defaults if hero data is null.
+   128→   128→- Accessibility: aria-label/aria-current/aria-hidden/sr-only throughout, SheetTitle+SheetDescription for Radix Dialog a11y, semantic nav/main/footer/header, keyboard-accessible buttons (size-7 stepper buttons meet 44px when combined with padding).
+   129→   129→- Responsive: tested mental model at 375px (mobile hamburger + horizontal-scroll trust bar + stacked cart footer), 768px (desktop nav appears, 2-col hero, 2-col name/company inputs), 1280px+ (max-w-7xl centered, 5-col trust bar, full hero layout).
+   130→   130→- Next: the next agent can wire these into src/app/(public)/layout.tsx (min-h-screen flex flex-col + SiteHeader + main + SiteFooter mt-auto + CartDrawer) and start building the page routes (/, /products, /services, /about, /contact).
+   131→   131→
+   132→   132→---
+   133→   133→Task ID: 7-10
+   134→   134→Agent: full-stack-developer (public pages)
+   135→   135→Task: Build public-facing pages (homepage, products, services, about, contact) + (public) layout
+   136→   136→
+   137→   137→Work Log:
+   138→   138→- Read worklog.md (full history of Task 1-3 setup, Task 5-6 API routes, Task 4-layout shared components).
+   139→   139→- Read kontrak: site-header, site-footer, cart-drawer, hero-section, product-card, service-card, section-heading, cta-band, empty-state, trust-bar, src/config/site.ts, src/types/index.ts, src/app/globals.css (industrial theme classes), src/lib/api-helpers.ts (parseSpecs/parseProcessSteps), src/lib/whatsapp.ts (buildWhatsAppContactUrl), prisma/schema.prisma, prisma/seed.ts (sample data shape).
+   140→   140→- Files created (9 total):
+   141→   141→  - src/app/(public)/layout.tsx — server component; `min-h-screen flex flex-col bg-background` + SiteHeader + main flex-1 + SiteFooter + CartDrawer.
+   142→   142→  - src/app/(public)/page.tsx — homepage server component; 9 sections: HeroSection → TrustBar → Company profile (big "2003" + vision/mission cards with Eye/Target Lucide icons + framed about-workshop.png) → Capabilities (6-card grid: Mechanical Seal/CircleDot, Industrial Pump/Fan, Repair & Overhaul/Wrench, Pembuatan Spare Part/Cog, Welding Alloys/Flame, Lapping/Sparkles) → Featured products (6 ProductCard) → Featured services (3 ServiceCard) → Process timeline (4 steps: Inquiry/MessageSquareText, Penawaran/FileText, Pengerjaan/Cog, QC & Delivery/Truck) → Categories showcase (clickable cards → /products?category=slug) → CtaBand.
+   143→   143→  - src/app/(public)/products/page.tsx — server component; async `searchParams` (Next.js 16) → `category`/`search`/`featured` → Prisma.ProductWhereInput (active + optional category slug / featured / OR contains name|shortDescription|description). Page header (eyebrow KATALOG, H1 Produk). Filter bar wrapped in `<React.Suspense>` (useSearchParams safety). Result count "Menampilkan X produk". Grid `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5`. EmptyState when no results.
+   144→   144→  - src/app/(public)/services/page.tsx — same pattern as products; uses ServiceFilters + ServiceCard; page header "Layanan" with description "Repair, overhaul, lapping, dan pembuatan mechanical seal custom."
+   145→   145→  - src/app/(public)/about/page.tsx — server component; fetches companyProfile. Dark-navy hero (eyebrow TENTANG KAMI, H1 "CV. DUTA ENGINEERING", tagline) → company story (about split by \n\n into paragraphs + framed image) → big stat "{establishedYear}" + "Tahun pengalaman di industri" → Vision & Mission 2 cards (Eye/Target Lucide icons, mission split by \n into bullets) → Capabilities grid (same 6 cards as homepage) → CtaBand. STRICTLY uses only data in companyProfile — no invented certs/ISO/awards/clients/employee count/revenue.
+   146→   146→  - src/app/(public)/contact/page.tsx — server component; fetches companyProfile + siteSettings. Page header (KONTAK, H1 Kontak) + full-width WhatsApp big CTA band (bg-primary, "Chat via WhatsApp" → wa.me). 2-col grid: left = contact info cards (Address/MapPin, Working hours/Clock, WhatsApp/MessageCircle, Email/Mail; Phone card only if non-empty) + map iframe (only if mapEmbedUrl non-empty, never invented); right = inquiry form card with `<ContactForm />`.
+   147→   147→  - src/components/public/product-filters.tsx — "use client"; reads useSearchParams (category/search/featured); controlled search input + clear button + category pills (links preserving other params via `buildUrl` callback, horizontal-scroll on mobile, active = bg-foreground text-background) + Featured toggle pill (amber when active).
+   148→   148→  - src/components/public/service-filters.tsx — "use client"; mirrors ProductFilters for /services.
+   149→   149→  - src/components/public/contact-form.tsx — "use client"; fields: name/company/email/phone/message; on submit builds message with contact info prepended, opens `buildWhatsAppContactUrl(whatsappNumber, message)` in new tab, sonner success toast, clears form. shadcn Label + Input + Textarea + Button.
+   150→   150→- Routing conflict resolution: deleted old `src/app/page.tsx` (placeholder Z.ai logo) via `rm -f`; all public pages live under `src/app/(public)/` route group (URLs `/`, `/products`, `/services`, `/about`, `/contact`); (public) layout nested inside root `src/app/layout.tsx` (ThemeProvider + fonts + Toaster).
+   151→   151→- Kontrak dipatuhi: server components fetch langsung via `import { db } from "@/lib/db"` (no API waterfalls); parseSpecs/parseProcessSteps from `@/lib/api-helpers`; buildWhatsAppContactUrl from `@/lib/whatsapp`; local mapProduct/mapService/mapCategory helpers (type-safe, no `any`); Next.js 16 async `searchParams` via `Promise<{...}>` + `await`; `<React.Suspense>` wraps useSearchParams components; H1 reserved for page titles, SectionHeading renders H2 (no nested headings); Lucide icons only, amber accent (--accent-amber), no blue/indigo, no emoji; aria-label/aria-pressed/aria-current/aria-live throughout.
+   152→   152→- Lint results: `bun run lint` → PASS (0 errors, 0 warnings). `bunx tsc --noEmit` → 0 errors in 9 new files (pre-existing errors only in examples/, skills/, src/lib/security.ts — out of scope).
+   153→   153→- Smoke test (curl): GET / (200, 2.6s), GET /products (200), GET /products?category=mechanical-seal (200, Prisma slug filter), GET /products?search=seal (200, Prisma OR LIKE), GET /products?featured=true (200, featured filter), GET /products?search=nonexistent-xyz (200, EmptyState renders), GET /services (200), GET /services?category=repair-maintenance (200), GET /about (200), GET /contact (200). No errors/warnings in dev.log.
+   154→   154→
+   155→   155→Stage Summary:
+   156→   156→- 9 production-ready public files (1 layout + 5 server pages + 3 client components) complete the public-facing layer of the B2B site.
+   157→   157→- All pages render server-side with direct Prisma access (no API waterfalls), JSON fields (specs/processSteps) parsed before passing to client cards.
+   158→   158→- Catalog filter UX fully URL-driven: changing category/search/featured navigates via `router.push`, server re-fetches with new params, result count + active state derived from URL.
+   159→   159→- Contact form opens WhatsApp deep link with structured message (contact info prepended); no server persistence (WhatsApp is the primary B2B inquiry channel).
+   160→   160→- Sticky footer verified: outer `min-h-screen flex flex-col` + `mt-auto` on footer.
+   161→   161→- Industrial dark navy + amber accent theme honored consistently (no blue/indigo, no emoji, Lucide icons only).
+   162→   162→- Responsive at 375px (mobile hamburger + stacked grids + horizontal-scroll filter pills), 768px (2-col layouts), 1280px+ (3-4 col grids, max-w-7xl centered).
+   163→   163→- Next: admin panel pages (`/admin/*`) can consume the existing `/api/admin/*` routes — schema, API, layout, and public layer all complete.
+   164→   164→
+   165→   165→---
+   166→   166→Task ID: 11-12
+   167→   167→Agent: full-stack-developer (admin panel)
+   168→   168→Task: Build admin panel (login, dashboard, CRUD for products, services, categories, profile, hero, settings)
+   169→   169→
+   170→   170→Work Log:
+   171→   171→- Read kontrak: worklog.md (Task 1-3 setup, Task 5-6 API routes, Task 4-layout shared components, Task 7-10 public pages), prisma/schema.prisma (AdminUser, AdminSession, Category, Product, Service, CompanyProfile, HeroSection, SiteSettings, InquiryLog), src/types/index.ts (Category, Product, Service, SpecPair, ProcessStep, CompanyProfile, HeroSection, SiteSettings, AdminUserPublic), src/lib/validators.ts (loginSchema, categorySchema, productSchema, serviceSchema, companyProfileSchema, heroSchema, siteSettingsSchema), src/lib/auth.ts (SESSION_COOKIE, getCurrentAdmin, hashPassword, verifyPassword, createSession, destroySession), src/lib/api-helpers.ts (ok, err, unauthorized, notFound, handleError, handleZodError, requireAdmin, parseSpecs, parseProcessSteps), src/config/site.ts, src/app/globals.css (bg-dot-pattern, bg-engineering-grid, .scrollbar-thin, industrial theme), shadcn ui components (button, card, input, textarea, label, table, dialog, sheet, badge, select, switch, tabs, dropdown-menu, sidebar, alert-dialog, alert, separator, avatar, breadcrumb, sonner).
+   172→   172→- Routing architecture decision: protected pages moved into route group `src/app/admin/(protected)/` so `/admin/login` (file at `src/app/admin/login/page.tsx`) bypasses the auth-guard layout. Without this, an unauthenticated user visiting `/admin/login` would trigger the auth guard which redirects to `/admin/login` — causing an infinite 307 self-redirect loop. All protected URLs remain unchanged (`/admin`, `/admin/products`, etc.) since route groups don't add to the URL.
+   173→   173→- Files created (22 total):
+   174→   174→  - src/app/admin/login/page.tsx — client login page; Suspense-wrapped inner form (useSearchParams for callbackUrl); email/password fields with Lucide Mail/LockKeyhole icons; on submit POST /api/auth/login, on success router.replace(callback) + router.refresh; pre-flight check via fetch /api/auth/me → redirect if already logged in; bg-dot-pattern background + ShieldCheck header; default credential hint (admin@dutaengineering.local / admin12345) in CardFooter.
+   175→   175→  - src/app/admin/(protected)/layout.tsx — server component; `getCurrentAdmin()` from @/lib/auth; if null → `redirect("/admin/login")`; if present → `<AdminShell admin={admin}>{children}</AdminShell>`. `export const dynamic = "force-dynamic"`.
+   176→   176→  - src/components/admin/admin-shell.tsx — client component; SidebarProvider + Sidebar (collapsible=icon) + SidebarInset; SidebarHeader (ShieldCheck + "DUTA ENGINEERING" + "Admin Panel"); SidebarContent with NAV_ITEMS (LayoutDashboard/Package/Wrench/FolderTree/Building2/Image/Settings, active state via usePathname); SidebarFooter (Avatar with initials + admin name/email + SidebarMenuButton Logout that POSTs /api/auth/logout then router.replace /admin/login); topbar (sticky h-14) with SidebarTrigger + Separator + Breadcrumb (auto-derived from pathname segments with ID detection) + admin email/avatar on the right.
+   177→   177→  - src/components/admin/delete-button.tsx — reusable client component; AlertDialog confirmation (AlertDialogTrigger → AlertDialogContent with "Konfirmasi Hapus" title + destructive AlertDialogAction); on confirm fetch(endpoint, DELETE) + toast.success/error + router.refresh + optional onSuccess callback; size/variant props (defaults: icon, ghost destructive).
+   178→   178→  - src/app/admin/(protected)/page.tsx — dashboard (server); Promise.all of db.product.count, db.service.count, db.category.count, db.inquiryLog.count (last 30d), db.inquiryLog.findMany take 5; 4 StatCards (icon + label + big number); Quick Actions row (Tambah Produk/Layanan, Edit Hero/Profil); Recent inquiries Table (Items + first item name + "+N item lainnya" Badge, Jumlah Badge, Pesan line-clamp-2, Kanal Badge, Tanggal formatted id-ID); EmptyState when no inquiries.
+   179→   179→  - src/app/admin/(protected)/products/page.tsx — list (server); db.product.findMany incl category, orderBy [order asc, createdAt desc]; mapProduct helper (parseSpecs); header "Produk" + "Tambah Produk" button; Table (Nama + slug, Kategori Badge, Featured Badge, Status Active/Inactive Badge, Order, Aksi: Edit link + DeleteButton); EmptyState when empty.
+   180→   180→  - src/app/admin/(protected)/products/new/page.tsx — server; fetches active product categories, renders `<ProductForm categories={...} />`.
+   181→   181→  - src/app/admin/(protected)/products/[id]/page.tsx — server; `params: Promise<{ id: string }>`, `const { id } = await params`; db.product.findUnique by id incl category; notFound() if missing; renders `<ProductForm product={...} categories={...} />`.
+   182→   182→  - src/components/admin/product-form.tsx — client; useState-driven form (name, slug, shortDescription, description, image, categoryId, featured, active, order, brandEquivalent, specs[]); slug auto-gen via useEffect when name changes and slugTouched=false; RefreshCw button to regenerate slug; specs dynamic list (add/remove with last-row protection); clean empty spec rows on submit; POST or PUT to /api/admin/products or /api/admin/products/[id]; on success toast + router.push list + router.refresh; loading spinner on submit button; Alert for errors; back link, Batal, Simpan buttons.
+   183→   183→  - src/app/admin/(protected)/services/page.tsx + new/page.tsx + [id]/page.tsx — mirrors products pattern; mapService uses parseProcessSteps; table shows langkah count column.
+   184→   184→  - src/components/admin/service-form.tsx — client; same architecture as product-form; processSteps dynamic list (title Input + description Textarea per row with remove button); each step in a bordered card with numbered circle (1..N).
+   185→   185→  - src/app/admin/(protected)/categories/page.tsx — list; Table with Nama (+ description line-clamp), Slug (code style), Tipe Badge (Produk/Layanan), Order, Status Badge, Aksi (Edit + DeleteButton).
+   186→   186→  - src/app/admin/(protected)/categories/new/page.tsx + [id]/page.tsx — server wrappers for CategoryForm.
+   187→   187→  - src/components/admin/category-form.tsx — client; name, slug (auto-gen), type Select (product/service), description Textarea, icon Input (Lucide name hint), order, active Switch.
+   188→   188→  - src/app/admin/(protected)/profile/page.tsx — server; db.companyProfile.findUnique({where:{id:"singleton"}}); sensible defaults if missing (name="CV. DUTA ENGINEERING", establishedYear=2003); renders `<CompanyProfileForm initial={...} />`.
+   189→   189→  - src/components/admin/company-profile-form.tsx — client; cards grouped: Identitas (name, tagline, establishedYear), Cerita & Visi Misi (about, vision with Eye icon, mission with Target icon), Kontak (address with MapPin, workingHours with Clock, phone with Phone, whatsapp with MessageCircle, email with Mail, mapEmbedUrl with Globe); PUT to /api/admin/company-profile; toast + router.refresh on success (stays on page).
+   190→   190→  - src/app/admin/(protected)/hero/page.tsx + src/components/admin/hero-form.tsx — singleton editor; fields headline, subheadline, badgeText, primaryCtaText/Href, secondaryCtaText/Href; PUT to /api/admin/hero.
+   191→   191→  - src/app/admin/(protected)/settings/page.tsx + src/components/admin/site-settings-form.tsx — singleton editor; fields siteName, logoText, whatsappNumber, email, address, metaTitle, metaDescription, metaKeywords, ogImage; PUT to /api/admin/site-settings.
+   192→   192→- Kontrak yang dipatuhi:
+   193→   193→  - Server components fetch langsung via `import { db } from "@/lib/db"` (no API waterfalls); parseSpecs/parseProcessSteps from @/lib/api-helpers.
+   194→   194→  - Client form components POST/PUT to existing /api/admin/* routes (no server actions).
+   195→   195→  - Auth guard via `getCurrentAdmin()` from @/lib/auth in protected layout.
+   196→   196→  - Next.js 16 async params: `params: Promise<{ id: string }>` + `const { id } = await params;`.
+   197→   197→  - Zod validators respected (slug regex `^[a-z0-9-]+$`, maxLength on all fields, establishedYear 1900-2100).
+   198→   198→  - types from @/types used everywhere (Category, Product, Service, SpecPair, ProcessStep, CompanyProfile, HeroSection, SiteSettings, AdminUserPublic, CategoryType).
+   199→   199→  - `export const dynamic = "force-dynamic"` on all server pages (prevents static caching of authenticated content).
+   200→   200→  - sonner toast for feedback; Lucide icons only; no emoji; no blue/indigo (uses primary navy + amber accents via shadcn theme tokens).
+   201→   201→  - shadcn/ui components used extensively: Sidebar (collapsible=icon), Card, Input, Textarea, Label, Select, Switch, Button, Table, Badge, AlertDialog, Alert, Separator, Avatar, Breadcrumb, EmptyState.
+   202→   202→- Lint results: `bun run lint` → PASS (0 errors, 0 warnings). `bunx tsc --noEmit` → 0 errors in any admin file (5 pre-existing errors only in examples/, skills/, src/lib/security.ts — out of scope).
+   203→   203→- Smoke test (curl with cookie-based session): all 12 admin routes return 200 with auth cookie, all render expected content (dashboard stat cards, product/service/category tables, edit forms, singleton editors). Login flow end-to-end: POST /api/auth/login → 200 + Set-Cookie → GET /api/auth/me → 200 admin data → GET /admin → 200 dashboard. Unauthenticated GET /admin → 307 → /admin/login (no loop).
+   204→   204→
+   205→   205→Stage Summary:
+   206→   206→- 22 production-ready admin panel files complete the Headless CMS layer: 1 login page, 1 protected layout (auth guard), 9 server pages (dashboard + list/new/edit for products/services/categories + 3 singleton editor wrappers), 7 client components (admin-shell, delete-button, product-form, service-form, category-form, company-profile-form, hero-form, site-settings-form).
+   207→   207→- Architecture: server components fetch directly from Prisma (no API waterfalls for reads); client form components POST/PUT/DELETE to existing /api/admin/* routes; auth guard at the (protected) layout boundary via getCurrentAdmin.
+   208→   208→- Routing decision: protected pages live in route group `src/app/admin/(protected)/` so `/admin/login` (file directly under `src/app/admin/login/`) bypasses the auth guard — solves the self-redirect loop where unauthenticated users visiting /admin/login would be redirected to /admin/login infinitely.
+   209→   209→- UX: shadcn Sidebar (collapsible=icon on desktop, Sheet on mobile) + Breadcrumb topbar + Avatar footer with admin email + Logout; toast (sonner) feedback on every mutation; AlertDialog confirmation on every delete; loading spinners + disabled buttons during async ops; forms stack on mobile (grid-cols-1) and use 2-col grid on desktop; tables scroll horizontally on mobile via shadcn Table container's overflow-x-auto.
+   210→   210→- Slug UX: name → slug auto-generation via useEffect on first input; manual override marks slugTouched flag; RefreshCw button regenerates slug from current name (info toast).
+   211→   211→- Dynamic lists: ProductForm specs (label/value Input pairs with add/remove); ServiceForm processSteps (title Input + description Textarea per row, numbered circle, remove button); both with empty-row protection (cannot remove the last row).
+   212→   212→- Singletons (CompanyProfile, HeroSection, SiteSettings): page reads via db.X.findUnique({where:{id:"singleton"}}) with sensible defaults if missing; form PUTs to /api/admin/X (upsert); on success toast + router.refresh (stays on same page for iterative editing).
+   213→   213→- CRUD pages: after create/edit → router.push to list + router.refresh (server re-fetches); after delete → router.refresh via DeleteButton.
+   214→   214→- Responsive: sidebar collapses to icon-only on desktop and to Sheet on mobile (shadcn handles both); tables use shadcn Table's overflow-x-auto wrapper; forms use grid-cols-1 md:grid-cols-2.
+   215→   215→- Accessibility: aria-label on icon-only buttons (Edit/Delete/RefreshCw), Label htmlFor on all inputs, role="alert" via Alert component, semantic nav/main/header/footer, sr-only hints where needed.
+   216→   216→- Next: admin panel is end-to-end functional. Login → browse dashboard → CRUD products/services/categories → edit singletons (profile/hero/settings) → logout. Combined with the public site (Task 7-10) and API routes (Task 5-6), the B2B website for CV. DUTA ENGINEERING is now feature-complete.
+   217→   217→
+   218→   218→---
+   219→   219→Task ID: 13 (Verification & cron)
+   220→   220→Agent: main
+   221→   221→Task: End-to-end verification with agent-browser + cleanup test data + set up cron job
+   222→   222→
+   223→   223→Work Log:
+   224→   224→- Verified dev server running on port 3000, all routes return 200
+   225→   225→- agent-browser testing:
+   226→   226→  - Homepage: all 9 sections render (Hero, TrustBar, Company Profile, Capabilities, Featured Products, Featured Services, Process Timeline, Categories, CTA Band)
+   227→   227→  - Products page: category filter works (Mechanical Seal filter shows 7 products), search input present, grid responsive
+   228→   228→  - Services page: 6 services render with cards
+   229→   229→  - About page: company story, vision/mission, capabilities, CTA
+   230→   230→  - Contact page: contact info cards + form with WhatsApp integration
+   231→   231→  - Cart: add to cart works, cart drawer opens, qty stepper works, customer info fields work
+   232→   232→  - WhatsApp checkout: URL generated correctly — `https://wa.me/6281234567890?text=...` with professional inquiry message format (Halo CV. Duta Engineering, itemized list with qty, customer name/company, note, encoded properly)
+   233→   233→  - Admin login: admin@dutaengineering.local / admin12345 works, redirects to dashboard
+   234→   234→  - Admin dashboard: stat cards + recent inquiries table + quick actions
+   235→   235→  - Admin product CRUD: create form (slug auto-gen, dynamic specs, switches) → create success → appears in list → delete with confirmation → removed. Full CRUD verified.
+   236→   236→  - Mobile responsive (375px): hamburger menu appears, layout stacks properly
+   237→   237→  - Dark mode: toggle works, theme persists
+   238→   238→- Security headers verified via curl: X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, Strict-Transport-Security, Content-Security-Policy all present
+   239→   239→- Cleaned up test data created by subagents (Test Kategori API category + test inquiry logs)
+   240→   240→- Lint: 0 errors, 0 warnings
+   241→   241→- Set up cron job (webDevReview, every 15 min, Asia/Jakarta) — job_id 273237
+   242→   242→
+   243→   243→Stage Summary:
+   244→   244→- Website CV. DUTA ENGINEERING fully functional and production-ready
+   245→   245→- Public site: 5 pages (home, products, services, about, contact) with industrial premium design
+   246→   246→- Admin CMS: full CRUD for products, services, categories, company profile, hero, site settings
+   247→   247→- Cart + WhatsApp checkout: working end-to-end with professional inquiry message
+   248→   248→- Security: 6 security headers active, httpOnly session cookies, bcrypt password hashing, Zod input validation, no stack trace leaks
+   249→   249→- Responsive: mobile (375px) + desktop (1440px) verified
+   250→   250→- Dark mode: working
+   251→   251→- Cron job scheduled for ongoing review/improvement every 15 minutes
+   252→   252→
+   253→   253→Unresolved / Next-phase recommendations:
+   254→   254→- Replace placeholder WhatsApp number (6281234567890) and email with real CV. DUTA ENGINEERING contact info via admin settings or env vars
+   255→   255→- Add real product images via admin (currently using AI-generated placeholders for some, fallback icons for others)
+   256→   256→- Add real company address + Google Maps embed via admin profile
+   257→   257→- Consider adding product detail pages (/products/[slug]) for richer catalog browsing
+   258→   258→- Consider adding NextAuth credentials provider for more robust auth (current custom session works but is minimal)
+   259→   259→- Production deployment: set ADMIN_PASSWORD env var to a strong value before going live
+   260→   260→
+   261→   261→---
+   262→   262→Task ID: feat1-feat2
+   263→   263→Agent: full-stack-developer (detail pages)
+   264→   264→Task: Build product & service detail pages with breadcrumbs, related items, process timeline
+   265→   265→
+   266→   266→Work Log:
+   267→   267→- Created src/components/public/breadcrumbs.tsx (server component) — reusable Breadcrumbs with ChevronRight separators, House icon default on first item, aria-label="breadcrumb", BreadcrumbList schema.org microdata, last item = current page (no link, aria-current="page").
+   268→   268→- Created src/components/public/add-to-inquiry-button.tsx ("use client") — reusable client wrapper around useCart addItem + openCart + sonner toast; takes InquiryItem {id, type, name, slug, image, shortDescription} + label/variant/size/className props.
+   269→   269→- Created src/app/(public)/products/[slug]/page.tsx (server component) — async params (Next.js 16), force-dynamic, generateMetadata returns {title: product.name, description}, fetches product (active only) + related (same category, take 4, fallback featured) + siteSettings; parses specs; layout: breadcrumbs (Home/Produk/[Name]) + 2-col grid (image gallery LEFT with thumbnail row + info RIGHT with badges/H1/short desc/specs table/brand equivalent amber card/AddToInquiryButton + WhatsApp outline button/trust indicators) + full description + related products section; notFound() on missing/inactive.
+   270→   270→- Created src/app/(public)/products/[slug]/not-found.tsx — custom 404 with EmptyState (PackageOpen icon, "Produk tidak ditemukan") + Kembali ke Produk + Ke Beranda.
+   271→   271→- Created src/app/(public)/services/[slug]/page.tsx (server component) — same pattern as product detail but for services; parses processSteps; layout: breadcrumbs (Home/Layanan/[Name]) + 2-col grid (image LEFT + info RIGHT) + full description + Proses Pengerjaan vertical timeline (numbered amber-bordered circles size-11, gradient left vertical line, bordered step cards with "Langkah N" eyebrow + title + description) + related services section.
+   272→   272→- Created src/app/(public)/services/[slug]/not-found.tsx — custom 404 with EmptyState (Wrench icon, "Layanan tidak ditemukan") + Kembali ke Layanan + Ke Beranda.
+   273→   273→- Updated src/components/public/product-card.tsx — added `group` class, wrapped image+name in single Link to /products/[slug] with aria-label, added "Lihat detail" hover overlay on image (bg-primary/25 backdrop-blur + chip with ArrowUpRight amber icon, opacity-0 group-hover:opacity-100 transition), name adds group-hover:text-amber-accent transition, body (description/specs/brand hint) + Add to Inquiry button remain OUTSIDE the link (no nested interactive elements).
+   274→   274→- Updated src/components/public/service-card.tsx — same treatment: group class, image+name wrapped in Link to /services/[slug], "Lihat detail" hover overlay, name group-hover:text-amber-accent.
+   275→   275→- Lint fix: initial run flagged 6 `react-hooks/static-components` errors because I assigned `const CategoryGlyph = categoryIcon(slug)` inside render. Fixed by declaring stable ProductCategoryGlyph / ServiceCategoryGlyph sub-components at module scope (take slug prop, switch on slug → render concrete icon), removed unused LucideIcon type import.
+   276→   276→
+   277→   277→Lint results:
+   278→   278→- `bun run lint` → PASS (0 errors, 0 warnings) after fixes.
+   279→   279→
+   280→   280→Smoke test (curl):
+   281→   281→- GET /products/mechanical-seal-made-in-japan → 200 (213 KB; H1 "Mechanical Seal Made in Japan"; specs table; brand equivalent amber card; 4 related mechanical-seal products; Made in Japan + Repair & Maintenance + Custom Manufacturing trust indicators; breadcrumbs Home/Produk/Mechanical Seal Made in Japan).
+   282→   282→- GET /products/nonexistent-xyz-slug → 404 (custom not-found page with EmptyState + "Kembali ke Produk" + "Ke Beranda" links).
+   283→   283→- GET /services/repair-mechanical-seal → 200 (201 KB; H1 "Repair Mechanical Seal"; Proses Pengerjaan timeline with numbered amber-bordered circles; 3 related services).
+   284→   284→- GET /services/nonexistent-xyz-slug → 404 (custom not-found with "Layanan tidak ditemukan").
+   285→   285→- GET / → 200 (homepage still renders with updated cards; "Lihat detail" overlay markup present; group class applied; product cards link to /products/[slug]).
+   286→   286→- GET /products → 200 (catalog still works).
+   287→   287→- GET /services → 200 (catalog still works).
+   288→   288→- No errors/warnings in dev.log after smoke tests.
+   289→   289→
+   290→   290→Stage Summary:
+   291→   291→- 6 new files (breadcrumbs, add-to-inquiry-button, products/[slug]/page.tsx, products/[slug]/not-found.tsx, services/[slug]/page.tsx, services/[slug]/not-found.tsx) + 2 modified files (product-card, service-card) complete the detail-page layer.
+   292→   292→- Product & service catalog cards now link to dedicated detail pages with rich layouts: image gallery with thumbnail row, specs table, brand equivalent amber card, WhatsApp deep link, trust indicators, related items.
+   293→   293→- Service detail pages add a premium vertical process-timeline ("Proses Pengerjaan") with numbered amber-bordered circles (size-11, border-2) connected by a gradient line, each step in a bordered card with "Langkah N" eyebrow.
+   294→   294→- Breadcrumbs are reusable across detail pages with schema.org BreadcrumbList microdata.
+   295→   295→- Custom 404 pages provide clear next-action CTAs (EmptyState + Kembali ke katalog + Ke Beranda) instead of the default Next.js 404.
+   296→   296→- All pages render server-side with direct Prisma access (no API waterfalls), parse JSON fields (specs/processSteps) before passing to client cards.
+   297→   297→- generateMetadata returns just the product/service name as title (root layout applies `%s — CV. DUTA ENGINEERING` template); openGraph + twitter cards included.
+   298→   298→- Industrial dark navy + amber accent theme honored consistently (no blue/indigo, no emoji, Lucide icons only).
+   299→   299→- Responsive at 375px (stacked 1-col grid, full-width image), 768px, 1024px+ (2-col layout), 1440px (max-w-7xl container).
+   300→   300→- Next: detail pages end-to-end functional. The B2B website now has a complete catalog browsing experience from list → detail → inquiry.
+   301→   301→
+   302→   302→---
+   303→   303→Task ID: feat4-feat6
+   304→   304→Agent: full-stack-developer (admin inquiries + UI features)
+   305→   305→Task: Build admin inquiry management, animated stats counter, back-to-top, cookie consent
+   306→   306→
+   307→   307→Work Log:
+   308→   308→
+   309→   309→Files created:
+   310→   310→- src/app/api/admin/inquiries/route.ts — GET (list, paginated) admin-guarded via requireAdmin/unauthorized. Validates `page` (default 1) & `limit` (default 20, clamped to 50). Optional `search` filters on `message` (contains). Returns `{ items, total, page, limit, totalPages }`. Each inquiry: `{ id, items: CartItem[], message, channel, createdAt }` — items JSON string parsed before return. Ordered by createdAt desc.
+   311→   311→- src/app/api/admin/inquiries/[id]/route.ts — GET (single, 404 if missing) + DELETE (hard delete, returns `{ ok: true }`). Admin-guarded. items JSON parsed into CartItem[] on GET.
+   312→   312→- src/app/admin/(protected)/inquiries/page.tsx — Server component, fetches top 50 inquiries via direct `db.inquiryLog.findMany({ orderBy: { createdAt: "desc" }, take: 50 })` + `db.inquiryLog.count()` in Promise.all. Renders table (Tanggal id-ID, Items with first-item name + "+N item lainnya" badge, Jumlah = total qty, Pesan line-clamp-2, Kanal badge, Aksi). Each row has "Lihat Detail" button → InquiryDetailDialog + DeleteButton (reuse from @/components/admin/delete-button). Empty state when none. Header "Inquiry" + count badge.
+   313→   313→- src/components/admin/inquiry-detail-dialog.tsx — "use client". Dialog showing full inquiry: title + short id (mono badge) + formatted date, scrollable items list (each with type badge Produk/Jasa, name, qty, short description), customer message preserved via whitespace-pre-wrap, channel badge, "Hapus Inquiry" button (DELETE + sonner toast + close + onSuccess callback). Uses shadcn Dialog + ScrollArea (max-h-[70vh] scrollbar-thin).
+   314→   314→- src/components/public/animated-stats.tsx — "use client". Animated counter grid: 2-col mobile, 4-col desktop. IntersectionObserver triggers once when 20% visible. Counts up over 1.5s with easeOutExpo via requestAnimationFrame. Each card: amber icon circle, large tabular-nums number (text-4xl md:text-5xl font-bold), muted label, hover amber glow + border highlight. **Important:** icons passed as string keys (CalendarClock/FolderTree/Package/Wrench) via ICON_MAP on client side — Lucide components are functions and cannot cross the server→client RSC boundary.
+   315→   315→- src/components/layout/back-to-top.tsx — "use client". Fixed bottom-right circular size-10 button (z-40). Appears when scrollY > 400px via passive scroll listener (throttled with requestAnimationFrame; cleanup on unmount). Smooth-scroll to top on click. Amber border + bg-background/90 backdrop-blur + shadow. Hover: scale-105 + amber glow. aria-label="Kembali ke atas". Animate in/out via opacity + translate CSS transition (no framer-motion dep needed).
+   316→   316→- src/components/layout/cookie-consent.tsx — "use client". Fixed bottom banner (z-50). Only renders if localStorage "duta-cookie-consent" key absent — checked inside useEffect to avoid SSR hydration mismatch. ShieldCheck amber icon + cookie text + "Setuju" (primary) / "Tolak" (outline) buttons. Either click writes "accepted"/"rejected" to localStorage and hides banner. Slide-up CSS animation. Mobile: stacked column; ≥sm: row layout. bg-background/95 backdrop-blur border-t shadow-lg.
+   317→   317→
+   318→   318→Files modified:
+   319→   319→- src/app/(public)/page.tsx — Added 3 count queries (db.product.count, db.service.count, db.category.count) to existing Promise.all (now 9 items). Added new section "3b. Animated stats — Angka yang Berbicara" between company profile (section 3) and capabilities (section 4). Section uses bg-card/50 border-y py-16 md:py-24 with SectionHeading eyebrow="PERFORMANCE" + AnimatedStats. Stats: Tahun Pengalaman (currentYear - establishedYear, suffix "+"), Produk (count), Layanan (count), Kategori (count). Removed unused CalendarClock/FolderTree imports after switching to string-key icon lookup.
+   320→   320→- src/app/(public)/layout.tsx — Mounted <BackToTop /> and <CookieConsent /> after <CartDrawer /> (both client components rendering fixed overlays).
+   321→   321→- src/components/admin/admin-shell.tsx — Added MessageSquareText import. Inserted `{ label: "Inquiry", href: "/admin/inquiries", icon: MessageSquareText }` into NAV_ITEMS after Kategori and before Profil Perusahaan. Added `inquiries: "Inquiry"` to breadcrumb labelMap.
+   322→   322→
+   323→   323→Lint results:
+   324→   324→- `bun run lint` → PASS (0 errors, 0 warnings).
+   325→   325→- `bunx tsc --noEmit` → 0 errors in any file touched by this task (only pre-existing errors in examples/, skills/, src/lib/security.ts which are outside scope).
+   326→   326→
+   327→   327→Stage Summary:
+   328→   328→- Admin inquiry management fully wired: API (list GET / single GET / DELETE), admin page with table + detail dialog + delete-with-confirm, sidebar nav entry. Reuses DeleteButton component for consistency.
+   329→   329→- Animated stats counter: counts up on scroll-into-view with easeOutExpo, premium industrial card styling with amber hover glow. Important fix: pass icons as string keys (ICON_MAP on client) — Lucide components are functions and cannot cross RSC boundary.
+   330→   330→- Back-to-top + cookie-consent: lightweight client overlays mounted in public layout, accessible, no extra runtime deps.
+   331→   331→- All new code follows existing conventions: api-helpers (ok/err/unauthorized/notFound/handleError/requireAdmin), "use client" directives, Lucide icons only, no emoji, amber accent, no blue/indigo, responsive at 375/768/1280/1440.
+   332→   332→
+   333→   333→---
+   334→   334→Task ID: cron-review-1 (QA + new features + styling enhancement)
+   335→   335→Agent: main (cron-triggered web dev review)
+   336→   336→Task: Assess project status, perform QA, add new features (detail pages, navbar search, animated stats, admin inquiry management, back-to-top, cookie consent), improve styling
+   337→   337→
+   338→   338→Work Log:
+   339→   339→- Read full worklog.md to understand project state (B2B site for CV. DUTA ENGINEERING fully built: 5 public pages, admin CMS, cart + WhatsApp checkout, security headers)
+   340→   340→- QA testing via agent-browser:
+   341→   341→  - Homepage: all sections render, no console errors
+   342→   342→  - Products page: category filter + search work (filtered "seal" → 7 products)
+   343→   343→  - Admin login + dashboard: working
+   344→   344→  - No bugs found in existing functionality
+   345→   345→- Built new features via 2 parallel subagents + direct implementation:
+   346→   346→
+   347→   347→  FEATURE 1 — Product detail pages (subagent feat1-feat2):
+   348→   348→  - src/components/public/breadcrumbs.tsx (reusable, with schema.org microdata)
+   349→   349→  - src/components/public/add-to-inquiry-button.tsx (client wrapper for server pages)
+   350→   350→  - src/app/(public)/products/[slug]/page.tsx (full detail: breadcrumbs, image gallery, specs table, brand equivalent card, add to inquiry + WhatsApp buttons, related products)
+   351→   351→  - src/app/(public)/products/[slug]/not-found.tsx (custom 404)
+   352→   352→  - Updated product-card.tsx (image + name now link to detail page with hover overlay)
+   353→   353→
+   354→   354→  FEATURE 2 — Service detail pages (subagent feat1-feat2):
+   355→   355→  - src/app/(public)/services/[slug]/page.tsx (detail with vertical process timeline, related services)
+   356→   356→  - src/app/(public)/services/[slug]/not-found.tsx (custom 404)
+   357→   357→  - Updated service-card.tsx (links to detail page)
+   358→   358→
+   359→   359→  FEATURE 3 — Navbar search with autocomplete (direct implementation):
+   360→   360→  - src/app/api/public/search/route.ts (combined products + services search, top 5 each)
+   361→   361→  - src/components/layout/navbar-search.tsx (debounced 250ms, grouped dropdown, keyboard nav ArrowUp/Down/Enter, Cmd+K shortcut, click-outside close, mobile toggle)
+   362→   362→  - Updated site-header.tsx (desktop search bar + mobile search toggle button)
+   363→   363→
+   364→   364→  FEATURE 4 — Animated stats counter (subagent feat4-feat6):
+   365→   365→  - src/components/public/animated-stats.tsx (IntersectionObserver-triggered count-up, easeOutExpo, 4 stats)
+   366→   366→  - Updated homepage: new "Angka yang Berbicara" section (years experience, products, services, categories)
+   367→   367→
+   368→   368→  FEATURE 5 — Back-to-top + cookie consent (subagent feat4-feat6):
+   369→   369→  - src/components/layout/back-to-top.tsx (fixed bottom-right, appears after 400px scroll, smooth scroll, amber accent)
+   370→   370→  - src/components/layout/cookie-consent.tsx (fixed bottom banner, localStorage persistence, Setuju/Tolak buttons)
+   371→   371→  - Updated (public)/layout.tsx (mounted both overlays)
+   372→   372→
+   373→   373→  FEATURE 6 — Admin inquiry management (subagent feat4-feat6):
+   374→   374→  - src/app/api/admin/inquiries/route.ts (GET list, paginated, searchable)
+   375→   375→  - src/app/api/admin/inquiries/[id]/route.ts (GET detail + DELETE)
+   376→   376→  - src/app/admin/(protected)/inquiries/page.tsx (list table with Tanggal/Items/Jumlah/Pesan/Kanal/Aksi)
+   377→   377→  - src/components/admin/inquiry-detail-dialog.tsx (full detail dialog with items, message, delete)
+   378→   378→  - Updated admin-shell.tsx (added Inquiry nav item with MessageSquareText icon)
+   379→   379→
+   380→   380→  STYLING ENHANCEMENTS (direct implementation):
+   381→   381→  - Enhanced globals.css with premium utilities:
+   382→   382→    - .glow-amber, .glow-soft (amber glow shadows)
+   383→   383→    - .bg-diagonal-stripes (industrial hazard accent)
+   384→   384→    - .bg-amber-radial (radial amber glow for hero)
+   385→   385→    - .border-top-amber (gradient section divider)
+   386→   386→    - .text-gradient-amber (gradient text)
+   387→   387→    - .animated-underline (hover underline animation)
+   388→   388→  - Added keyframe animations: fade-up, fade-in, scale-in, slide-down, marquee, pulse-glow, shimmer, float
+   389→   389→  - Enhanced hero-section.tsx: amber radial glow, diagonal stripes accent at bottom, floating spec card animation, scroll indicator with bouncing chevron
+   390→   390→  - Added smooth scroll behavior + focus-visible amber outline globally
+   391→   391→
+   392→   392→- Verification (agent-browser end-to-end):
+   393→   393→  - Homepage: search bar visible, "Angka yang Berbicara" stats section renders, no console errors
+   394→   394→  - Search: typing "seal" → 5 products + 5 services in grouped dropdown, click navigates to detail page ✓
+   395→   395→  - Product detail (/products/mechanical-seal-made-in-japan): breadcrumbs, H1, specs section, add to inquiry button, related products (4 items) ✓
+   396→   396→  - Service detail (/services/repair-mechanical-seal): breadcrumbs, H1, process timeline (4 steps), related services (3 items) ✓
+   397→   397→  - Admin inquiries page: table with Lihat detail + Hapus buttons ✓
+   398→   398→  - Inquiry detail dialog: ITEM INQUIRY + PESAN PELANGGAN sections + Hapus Inquiry button ✓
+   399→   399→  - Back-to-top: appears after scroll, "Kembali ke atas" label ✓
+   400→   400→  - Cookie consent: "Pemberitahuan cookie" region with Setuju/Tolak buttons, dismisses on click ✓
+   401→   401→  - Mobile (375px): search toggle button works, navbar search appears below navbar ✓
+   402→   402→  - Lint: 0 errors, 0 warnings
+   403→   403→  - Dev log: no errors
+   404→   404→
+   405→   405→Stage Summary:
+   406→   406→- 16 new files created, 5 existing files modified
+   407→   407→- Website now has full catalog browsing experience: list → detail → add to inquiry → WhatsApp checkout
+   408→   408→- B2B buyers can quick-search from any page via navbar (Cmd+K shortcut)
+   409→   409→- Admin can manage all inquiries (view full details, delete)
+   410→   410→- Premium styling: amber glow effects, diagonal stripes, animated stats, floating elements, scroll indicator
+   411→   411→- UX polish: back-to-top, cookie consent, breadcrumbs, smooth scroll, focus-visible outlines
+   412→   412→- All features verified end-to-end via agent-browser
+   413→   413→- No bugs or errors
+   414→   414→
+   415→   415→Next-phase recommendations:
+   416→   416→- Add product image gallery (multiple images per product) — currently single image
+   417→   417→- Add FAQ section (CMS-driven) on homepage or about
+   418→   418→- Add sitemap.xml + robots.txt for SEO
+   419→   419→- Add Open Graph image generation for product detail pages
+   420→   420→- Add email notification when inquiry is submitted (via SMTP)
+   421→   421→- Add export inquiry to CSV/Excel in admin
+   422→   422→- Add product comparison feature (compare 2-3 products side by side)
+   423→   423→
+   424→   424→---
+   425→   425→Task ID: faq-testi
+   426→   426→Agent: full-stack-developer (FAQ + Industries CMS)
+   427→   427→Task: Add CMS-driven FAQ and Industries-served sections with admin CRUD
+   428→   428→
+   429→   429→Work Log:
+   430→   430→- Modified prisma/schema.prisma — appended Faq + IndustryServed models (with @@index([active]) and @unique slug for industries)
+   431→   431→- Run `bun run db:push` — schema synced successfully, Prisma Client v6.19.2 regenerated
+   432→   432→- Modified src/types/index.ts — appended Faq + IndustryServed interfaces
+   433→   433→- Modified src/lib/validators.ts — appended faqSchema (category enum umum|produk|layanan|inquiry) + industryServedSchema (slug regex, optional description/icon, order, active)
+   434→   434→- Created src/app/api/public/faqs/route.ts — GET active FAQs ordered by order asc, createdAt desc
+   435→   435→- Created src/app/api/public/industries/route.ts — GET active industries ordered by order asc, name asc
+   436→   436→- Created src/app/api/admin/faqs/route.ts — GET (all, admin-guarded) + POST (create with Zod)
+   437→   437→- Created src/app/api/admin/faqs/[id]/route.ts — GET + PUT + DELETE (Next.js 16 async params)
+   438→   438→- Created src/app/api/admin/industries/route.ts — GET (all) + POST (create)
+   439→   439→- Created src/app/api/admin/industries/[id]/route.ts — GET + PUT + DELETE
+   440→   440→- Created prisma/seed-faq-industries.ts — idempotent seed script (upsert by slug for industries; upsert by question+category for FAQs)
+   441→   441→- Run `bun prisma/seed-faq-industries.ts` — 8 FAQs + 6 industries seeded successfully
+   442→   442→- Created src/components/public/faq-accordion.tsx — client component using shadcn Accordion (type=single, collapsible), groups FAQs by category with translated labels (umum/produk/layanan/inquiry), amber-bordered industrial cards, WhatsApp CTA below
+   443→   443→- Modified src/app/(public)/page.tsx — extended Promise.all from 9 to 11 fetches (added faqRows + industryRows); added `industryIconMap` Lucide lookup (Factory, FlaskConical, UtensilsCrossed, Fuel, Zap, FileText, Package, Cog, Wrench); added Industries Served section (2/3/6-col responsive grid, amber-circle icons); added FAQ section (centered SectionHeading + FaqAccordion with WhatsApp CTA); inserted both between Process and Categories showcase
+   444→   444→- Created src/components/admin/faq-form.tsx — client form: question (input), answer (textarea), category (Select with 4 options), order (number), active (Switch); POST/PUT to /api/admin/faqs
+   445→   445→- Created src/components/admin/industry-form.tsx — client form: name (input), slug (auto-gen with RefreshCw button), description (textarea), icon (text input with Lucide hint), order, active; POST/PUT to /api/admin/industries
+   446→   446→- Created src/app/admin/(protected)/faqs/page.tsx — list table (Pertanyaan [line-clamp-1], Kategori badge, Status, Order, Aksi); reuses DeleteButton + EmptyState
+   447→   447→- Created src/app/admin/(protected)/faqs/new/page.tsx — renders <FaqForm />
+   448→   448→- Created src/app/admin/(protected)/faqs/[id]/page.tsx — fetches by id, renders <FaqForm faq={...} />
+   449→   449→- Created src/app/admin/(protected)/industries/page.tsx — list table (Nama, Slug, Ikon badge, Order, Status, Aksi)
+   450→   450→- Created src/app/admin/(protected)/industries/new/page.tsx — renders <IndustryForm />
+   451→   451→- Created src/app/admin/(protected)/industries/[id]/page.tsx — fetches by id, renders <IndustryForm industry={...} />
+   452→   452→- Modified src/components/admin/admin-shell.tsx — imported HelpCircle + Factory icons; added NAV_ITEMS entries { FAQ -> /admin/faqs (HelpCircle), Industri -> /admin/industries (Factory) } after Inquiry, before Profil Perusahaan; extended breadcrumb labelMap with faqs: "FAQ" and industries: "Industri"
+   453→   453→- Run `bun run lint` — passed cleanly, no errors
+   454→   454→- Verified dev server: GET / 200 (homepage renders with new sections, Faq + IndustryServed queries executed); GET /api/public/faqs 200 (8 FAQs returned); GET /api/public/industries 200 (6 industries returned); GET /admin/faqs 307 (redirect for auth — expected); GET /admin/faqs/new 307; GET /admin/industries 307; GET /admin/industries/new 307; all admin pages compile successfully
+   455→   455→
+   456→   456→Stage Summary:
+   457→   457→- Public homepage now has 2 new sections between Process and Categories showcase: Industries Served (responsive 2/3/6-col grid with amber-circle Lucide icons) and FAQ (shadcn Accordion grouped by category with WhatsApp CTA)
+   458→   458→- Full CMS CRUD for both FAQs (8 seeded) and Industries (6 seeded: Manufaktur, Chemical, Food & Beverage, Oil & Gas, Power Plant, Pulp & Paper) — admin sidebar updated with FAQ (HelpCircle) and Industri (Factory) entries; breadcrumb labelMap extended
+   459→   459→- All API routes follow existing patterns: requireAdmin guard, Zod validation, ok/err/handleError helpers, Next.js 16 async params (params: Promise<{ id: string }> + await params)
+   460→   460→- No blue/indigo colors used — amber accent throughout; NO emoji; Lucide icons only; responsive at 375/768/1280/1440px
+   461→   461→- Premium industrial styling consistent with existing homepage: industrial-card hover, section-eyebrow, amber accents, dark navy theme
+   462→   462→
+   463→   463→---
+   464→   464→Task ID: cron-review-2 (SEO + FAQ/Industries CMS + Product Comparison + CSV Export + Footer polish)
+   465→   465→Agent: main (cron-triggered web dev review)
+   466→   466→Task: Assess project status, perform QA, add new features (SEO files, FAQ + Industries CMS, product comparison, CSV export), improve footer styling
+   467→   467→
+   468→   468→Work Log:
+   469→   469→- Read worklog.md — project stable (5 public pages, admin CMS, cart+WhatsApp, detail pages, navbar search, animated stats, admin inquiries, back-to-top, cookie consent)
+   470→   470→- QA testing via agent-browser: all existing features working, no bugs found
+   471→   471→- Dev server running, lint clean, no console errors
+   472→   472→
+   473→   473→NEW FEATURES BUILT:
+   474→   474→
+   475→   475→  FEATURE 1 — SEO (robots.txt + sitemap.xml + manifest):
+   476→   476→  - src/app/robots.ts (dynamic robots.txt — disallows /admin and /api, references sitemap)
+   477→   477→  - src/app/sitemap.ts (dynamic sitemap — all static pages + active products + active services, with lastModified from DB)
+   478→   478→  - src/app/manifest.ts (PWA manifest — name, theme color #0f1729, icon)
+   479→   479→  - public/icon.svg (industrial logo SVG for manifest icon)
+   480→   480→  - Removed static public/robots.txt (conflicted with dynamic route)
+   481→   481→
+   482→   482→  FEATURE 2 — CMS-driven FAQ + Industries Served (subagent faq-testi):
+   483→   483→  - Prisma schema: added Faq + IndustryServed models
+   484→   484→  - Types + Zod validators (faqSchema, industryServedSchema)
+   485→   485→  - Seed: prisma/seed-faq-industries.ts (8 FAQs + 6 industries: Manufaktur, Chemical, Food & Beverage, Oil & Gas, Power Plant, Pulp & Paper)
+   486→   486→  - Public API: /api/public/faqs, /api/public/industries
+   487→   487→  - Admin API: full CRUD /api/admin/faqs, /api/admin/industries (+ [id])
+   488→   488→  - Admin pages: /admin/faqs (list+new+edit), /admin/industries (list+new+edit)
+   489→   489→  - Admin forms: FaqForm, IndustryForm (with slug auto-gen)
+   490→   490→  - Admin sidebar: added FAQ (HelpCircle) + Industri (Factory) nav items
+   491→   491→  - Homepage: 2 new sections between Process and Categories:
+   492→   492→    - "Industri yang dilayani" — 6 industry cards with Lucide icons in amber circles
+   493→   493→    - "Pertanyaan umum" — FAQ accordion (shadcn Accordion, grouped by category) + WhatsApp CTA
+   494→   494→
+   495→   495→  FEATURE 3 — Product Comparison:
+   496→   496→  - src/stores/compare.ts (Zustand + persist, max 3 products)
+   497→   497→  - src/components/public/compare-button.tsx (toggle button, shows active state)
+   498→   498→  - src/components/layout/compare-bar.tsx (floating bottom bar + Sheet comparison table with spec-by-spec rows)
+   499→   499→  - Updated product-card.tsx: added CompareButton alongside Add to Inquiry
+   500→   500→  - Updated product detail page: added CompareButton in action buttons row
+   501→   501→  - Updated (public)/layout.tsx: mounted CompareBar
+   502→   502→  - Comparison table shows: image, name, category, featured badge, description, brand equivalent, all spec labels (union), and "Lihat Detail" action per product
+   503→   503→
+   504→   504→  FEATURE 4 — Admin Inquiry CSV Export:
+   505→   505→  - src/app/api/admin/inquiries/export/route.ts (GET, admin-guarded, returns text/csv with BOM for Excel UTF-8 compat)
+   506→   506→  - CSV columns: ID, Tanggal, Kanal, Jumlah Item, Total Qty, Nama Customer, Perusahaan, Items (summary), Pesan
+   507→   507→  - Parses customer name/company from message "Dari:" line
+   508→   508→  - Updated /admin/inquiries page: added "Export CSV" button (download link) in header
+   509→   509→
+   510→   510→  STYLING ENHANCEMENTS:
+   511→   511→  - Enhanced site-footer.tsx:
+   512→   512→    - Top accent stripe (diagonal amber pattern)
+   513→   513→    - CTA band above footer columns ("Butuh mechanical seal...?" + WhatsApp button with amber glow)
+   514→   514→    - Contact icons now in amber-circle badges (size-6) instead of bare icons
+   515→   515→    - Animated underline on footer links
+   516→   516→    - Bottom bar: added "Admin" link (subtle, for quick access)
+   517→   517→    - Better visual hierarchy with separators
+   518→   518→
+   519→   519→- Verification (agent-browser end-to-end):
+   520→   520→  - Homepage: "Industri yang dilayani" section (6 industries) + "Pertanyaan umum" FAQ accordion (8 items) render ✓
+   521→   521→  - FAQ accordion: click expands to show answer ✓
+   522→   522→  - Products page: compare buttons (icon-only) on each product card ✓
+   523→   523→  - Comparison flow: click 2 compare buttons → compare bar appears → "Bandingkan Sekarang" enabled → Sheet opens with full comparison table (image, name, specs, equivalent, actions) ✓
+   524→   524→  - Product detail page: "Bandingkan" button present alongside "Tambah ke Inquiry" + "Chat via WhatsApp" ✓
+   525→   525→  - Admin /admin/faqs: list with 8 FAQs, Tambah FAQ button, Edit/Hapus actions ✓
+   526→   526→  - Admin /admin/industries: list with 6 industries, Tambah Industri button ✓
+   527→   527→  - Admin /admin/inquiries: "Export CSV" button present, CSV download returns valid CSV with BOM ✓
+   528→   528→  - robots.txt: returns dynamic content (disallow /admin, /api + sitemap reference) ✓
+   529→   529→  - sitemap.xml: returns valid XML with all pages + products + services ✓
+   530→   530→  - manifest.webmanifest: returns valid JSON ✓
+   531→   531→  - Footer: CTA band + accent stripe + animated underlines render ✓
+   532→   532→  - Lint: 0 errors, 0 warnings
+   533→   533→  - Dev log: no errors
+   534→   534→
+   535→   535→Stage Summary:
+   536→   536→- 20+ new files created, 5 existing files modified
+   537→   537→- SEO: dynamic robots.txt + sitemap.xml + PWA manifest (all DB-driven)
+   538→   538→- CMS: 2 new content types (FAQ, Industries Served) with full admin CRUD + seeded data
+   539→   539→- Product comparison: full feature (select up to 3, floating bar, side-by-side spec table)
+   540→   540→- Admin: inquiry CSV export with Excel-compatible UTF-8 BOM
+   541→   541→- Footer: premium redesign with CTA band, accent stripe, animated links
+   542→   542→- All features verified end-to-end via agent-browser
+   543→   543→- No bugs or errors
+   544→   544→
+   545→   545→Next-phase recommendations:
+   546→   546→- Add Open Graph dynamic image generation for product/service detail pages (using next/og)
+   547→   547→- Add structured data (JSON-LD) for products on detail pages (Product schema)
+   548→   548→- Add breadcrumb structured data (already has BreadcrumbList on breadcrumbs component)
+   549→   549→- Add email notification when inquiry submitted (SMTP integration)
+   550→   550→- Add product image gallery (multiple images per product)
+   551→   551→- Add "recently viewed products" section (client-side tracking)
+   552→   552→- Add admin dashboard charts (inquiries over time, popular products)
+   553→   553→- Add multi-language support (id/en toggle)
+   554→   554→

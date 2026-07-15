@@ -210,8 +210,63 @@ export default async function ServiceDetailPage({
 
   const categorySlug = service.category?.slug;
 
+  // ===== JSON-LD Structured Data =====
+  const serviceJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: service.name,
+    description:
+      service.shortDescription ||
+      (service.description || "").slice(0, 300) ||
+      `${service.name} — layanan CV. DUTA ENGINEERING.`,
+    provider: {
+      "@type": "Organization",
+      name: "CV. DUTA ENGINEERING",
+      url: siteConfig.url,
+    },
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Beranda",
+        item: `${siteConfig.url}/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Layanan",
+        item: `${siteConfig.url}/services`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: service.name,
+        item: `${siteConfig.url}/services/${service.slug}`,
+      },
+    ],
+  };
+
   return (
     <>
+      {/* ===== JSON-LD Structured Data ===== */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(serviceJsonLd),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbJsonLd),
+        }}
+      />
+
       {/* ===== Breadcrumbs ===== */}
       <section className="border-b border-border bg-card/50 py-4">
         <div className="container mx-auto px-4 md:px-6">

@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -58,20 +59,22 @@ interface ProductCardProps {
 }
 
 /**
- * Premium industrial product card.
- * - Industrial-card hover (lift + amber glow via CSS class).
- * - Image with category-aware Lucide icon fallback.
- * - Image + name wrapped in a single `<Link>` to `/products/[slug]`.
- * - Hover overlay on the image: "Lihat detail" with arrow icon.
- * - Featured badge (amber, top-left) + category label (top-right).
- * - 2-line name + 2-line shortDescription + first 2 specs as chips.
- * - "Equivalent available" hint if brandEquivalent is set.
- * - "Tambah ke Inquiry" button (independent — not inside the link) →
- *   addItem + openCart + success toast.
+ * Premium industrial product card — enhanced with:
+ * - Amber glow on hover border
+ * - Image zoom with slight rotation on hover
+ * - Shimmer sweep on first render
+ * - Industrial-card hover (lift + amber glow via CSS class)
  */
 export function ProductCard({ product, className }: ProductCardProps) {
   const addItem = useCart((s) => s.addItem);
   const openCart = useCart((s) => s.openCart);
+
+  // Track first render for shimmer
+  const [shimmerDone, setShimmerDone] = React.useState(false);
+  React.useEffect(() => {
+    const timer = setTimeout(() => setShimmerDone(true), 2500);
+    return () => clearTimeout(timer);
+  }, []);
 
   const specs = React.useMemo(
     () => (product.specs ?? []).slice(0, 2),
@@ -97,8 +100,13 @@ export function ProductCard({ product, className }: ProductCardProps) {
 
   return (
     <article
-      className={cn("industrial-card group flex flex-col", className)}
+      className={cn(
+        "industrial-card amber-glow-hover shimmer-sweep group flex flex-col",
+        shimmerDone && "shimmer-done",
+        className,
+      )}
       aria-labelledby={`product-${product.id}-title`}
+      style={{ ...(!shimmerDone ? {} : {}) }}
     >
       {/* ===== Linked block: image + name ===== */}
       <Link
@@ -109,13 +117,19 @@ export function ProductCard({ product, className }: ProductCardProps) {
         {/* Image area */}
         <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-border bg-muted">
           {product.image ? (
-            <Image
-              src={product.image}
-              alt={product.name}
-              fill
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
-            />
+            <motion.div
+              className="absolute inset-0"
+              whileHover={{ scale: 1.08, rotate: 0.5 }}
+              transition={{ duration: 0.5, ease: "easeOut" }}
+            >
+              <Image
+                src={product.image}
+                alt={product.name}
+                fill
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                className="object-cover"
+              />
+            </motion.div>
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent">
               <ProductCategoryGlyph

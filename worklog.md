@@ -551,3 +551,161 @@ Next-phase recommendations:
 - Add "recently viewed products" section (client-side tracking)
 - Add admin dashboard charts (inquiries over time, popular products)
 - Add multi-language support (id/en toggle)
+
+---
+Task ID: 6
+Agent: full-stack-developer (Styling Enhancement)
+Task: Improve styling with more details — animations, micro-interactions, visual polish
+
+Work Log:
+- Created `src/components/public/scroll-reveal.tsx` — client component using Framer Motion `useInView` + Intersection Observer with configurable animation types (fade-up, fade-in, scale-in, slide-left, slide-right), stagger delay for children, and `prefers-reduced-motion` support
+- Added to `globals.css`: `.glass` and `.glass-strong` glassmorphism utilities, `.shimmer-sweep` card entrance effect, `.amber-glow-hover` hover glow, `.amber-pulse-border` pulsing glow for stats, `.process-line-h`/`.process-line-v` timeline connectors, and keyframe animations (`shimmer-sweep`, `amber-pulse-border`, `gradient-shift`, `particle-float`, `progress-dot`)
+- Enhanced `hero-section.tsx`: floating particle dots in background (`HeroParticles`), character-by-character headline reveal (`HeadlineReveal`), gradient color shift animation on headline text, parallax scroll effect on hero image via `useScroll`/`useTransform`, glassmorphism on floating spec card and est. badge, pulsing badge dot
+- Enhanced `product-card.tsx`: amber glow border on hover, image zoom with slight rotation via Framer Motion `whileHover`, shimmer sweep on first render
+- Enhanced `service-card.tsx`: same hover effects as product card (amber glow, image zoom+rotation, shimmer sweep)
+- Enhanced `animated-stats.tsx`: pulsing amber border glow on each stat card, larger icon circle, staggered count-up animation with delay, subtle bottom accent line on hover, more dramatic 2s count-up duration
+- Created `src/components/public/skeleton-grid.tsx` — skeleton loading state for product/service grids with shimmer animation
+- Created `src/components/public/home-sections.tsx` — client component wrapping all homepage sections with ScrollReveal animations applied to: capability cards (stagger), product cards (stagger), service cards (stagger), process timeline steps (stagger), industry cards (stagger), category showcase cards (stagger), company profile section (fade), FAQ section (fade), stats section (fade)
+- Enhanced process timeline in home-sections.tsx: horizontal connecting lines with amber gradient on desktop, vertical connecting lines on mobile, animated progress dots traveling along connectors via Framer Motion
+- Created `src/components/public/product-detail-client.tsx` — client component for product detail page with: dramatic slide-in entrance for image (scale+fade), stagger entrance for info panel, sticky sidebar on desktop for action buttons, hover effects on specs table rows, horizontal scroll for related products on mobile, ScrollReveal on full description section
+- Rewrote `src/app/(public)/products/[slug]/page.tsx` to use ProductDetailClient for all animated rendering while keeping server-side data fetching and JSON-LD
+- Applied glassmorphism: hero floating spec card (`.glass-strong`), navbar when scrolled (`.glass`), cart drawer (`.glass`)
+- Enhanced `site-header.tsx`: scroll detection for glassmorphism effect, conditional class switching between normal and glass states
+- All animations respect `prefers-reduced-motion` media query
+- Lint passes cleanly with 0 errors
+
+Stage Summary:
+- Scroll-reveal animation system in place across entire homepage
+- Hero section now features particles, character-by-character text reveal, gradient animation, and parallax
+- Product and service cards have amber glow hover, image zoom+rotation, and shimmer sweep effects
+- Animated stats have pulsing amber border glow and staggered dramatic count-up
+- Process timeline has animated connecting lines with progress dots
+- Product detail page has dramatic entrance animations, sticky sidebar, and mobile horizontal scroll
+- Glassmorphism applied to navbar (scrolled), hero spec card, and cart drawer
+- Skeleton grid component available for loading states
+- All styling uses amber accent exclusively — no blue/indigo colors
+
+---
+Task ID: 7
+Agent: full-stack-developer (Features)
+Task: Add new features — JSON-LD, recently viewed, admin charts, testimonials
+
+Work Log:
+- Added JSON-LD structured data to product detail page (Product schema + BreadcrumbList schema)
+- Added JSON-LD structured data to service detail page (Service schema + BreadcrumbList schema)
+- Added JSON-LD structured data to homepage (Organization schema + WebSite schema)
+- Created `src/stores/recently-viewed.ts` — Zustand store with persist middleware, max 10 items, addView/clear
+- Created `src/components/public/recently-viewed.tsx` — horizontal scrollable recently viewed product cards
+- Created `src/components/public/record-product-view.tsx` — invisible component that records product views
+- Integrated RecentlyViewed component + RecordProductView on product detail page
+- Created `src/app/api/admin/stats/chart-data/route.ts` — monthly inquiry counts + popular products API
+- Created `src/components/admin/inquiry-chart.tsx` — CSS bar chart with trend indicator for admin dashboard
+- Created `src/components/admin/popular-products.tsx` — top 5 most inquired products list for admin dashboard
+- Updated `src/app/admin/(protected)/page.tsx` — added chart row with InquiryChart + PopularProducts
+- Added Testimonial model to `prisma/schema.prisma` — id, name, company, position, content, rating, active, order
+- Ran `bun run db:push` to sync schema
+- Created `prisma/seed-testimonials.ts` with 4 realistic Indonesian testimonials (chemical, F&B, oil&gas, manufacturing)
+- Ran seed script — 4 testimonials seeded successfully
+- Added Testimonial type to `src/types/index.ts`
+- Added testimonialSchema to `src/lib/validators.ts` with Zod validation
+- Created `src/app/api/public/testimonials/route.ts` — GET active testimonials
+- Created `src/components/public/testimonial-card.tsx` — premium card with Quote icon, star rating, amber accent
+- Created `src/components/public/testimonials-section.tsx` — carousel with auto-rotate, prev/next, dots
+- Added testimonials section to homepage between Process and Industries sections
+- Updated `src/components/public/home-sections.tsx` — added testimonials prop and TestimonialsSection
+- Updated `src/app/(public)/page.tsx` — added testimonials fetching and passing to HomeSections
+- Created admin testimonials API: `src/app/api/admin/testimonials/route.ts` (GET all + POST)
+- Created admin testimonials API: `src/app/api/admin/testimonials/[id]/route.ts` (GET + PUT + DELETE)
+- Created `src/components/admin/testimonial-form.tsx` — form with star rating picker
+- Created `src/app/admin/(protected)/testimonials/page.tsx` — list page with rating stars display
+- Created `src/app/admin/(protected)/testimonials/new/page.tsx` — create page
+- Created `src/app/admin/(protected)/testimonials/[id]/page.tsx` — edit page
+- Updated admin sidebar (`src/components/admin/admin-shell.tsx`) — added Testimoni nav item with MessageSquareQuote icon
+- Added "testimonials" label to admin breadcrumb labelMap
+- Ran `bun run lint` — no errors
+- Verified homepage loads with testimonials data (200 status, Testimonial queries executed)
+
+Stage Summary:
+- JSON-LD structured data added to 3 page types (product detail, service detail, homepage) for SEO enhancement
+- Recently Viewed Products feature complete — Zustand store with localStorage persistence, horizontal scrollable cards on product detail page
+- Admin dashboard enhanced with inquiry bar chart (6 months) and popular products list — pure CSS/SVG charts, no external library
+- Testimonials feature complete end-to-end: Prisma model, seed data (4 Indonesian testimonials), public API, carousel section on homepage, admin CRUD with star rating form
+- All data in Indonesian (Bahasa Indonesia) — testimonials, labels, descriptions
+- Amber accent used consistently — no blue/indigo colors
+- Lint passes cleanly — zero errors
+
+---
+Task ID: cron-review-3
+Agent: main (cron-triggered web dev review)
+Task: Assess project status, perform QA, improve styling, add new features
+
+Work Log:
+- Read /home/z/my-project/worklog.md — project stable since last cron review
+- QA testing: all pages return 200 (/, /products, /services, /about, /contact, /products/[slug], /admin/login)
+- Lint: 0 errors, 0 warnings
+- No bugs found
+
+STYLING ENHANCEMENTS (via subagent Task ID 6):
+- Created src/components/public/scroll-reveal.tsx — Intersection Observer scroll-reveal with 5 animation types (fade-up, fade-in, scale-in, slide-left, slide-right) + stagger support + prefers-reduced-motion
+- Created src/components/public/skeleton-grid.tsx — skeleton loading state for product/service grids with shimmer
+- Created src/components/public/home-sections.tsx — client-side wrapper for all homepage sections with ScrollReveal animations applied to: capabilities, products, services, process steps, industries, categories, FAQ, testimonials
+- Created src/components/public/product-detail-client.tsx — animated product detail with dramatic entrances, sticky sidebar, mobile horizontal scroll for related products
+- Enhanced src/components/public/hero-section.tsx — floating particles, character-by-character headline reveal, gradient animation, parallax scroll on hero image, glassmorphism on floating cards
+- Enhanced src/components/public/product-card.tsx — amber glow border on hover, image zoom with rotation, shimmer sweep on first render
+- Enhanced src/components/public/service-card.tsx — same enhanced hover effects as product card
+- Enhanced src/components/public/animated-stats.tsx — pulsing amber border glow, staggered dramatic count-up (2s), larger icon circles, bottom accent line
+- Enhanced src/app/globals.css — added .glass/.glass-strong glassmorphism, .shimmer-sweep, .amber-glow-hover, .amber-pulse-border, process-line connectors, 5 new keyframe animations
+- Enhanced src/components/layout/site-header.tsx — scroll-aware glassmorphism when scrolled
+- Enhanced src/components/layout/cart-drawer.tsx — glassmorphism on drawer panel
+- Refactored src/app/(public)/page.tsx — uses HomeSections client component for animated sections
+- Refactored src/app/(public)/products/[slug]/page.tsx — uses ProductDetailClient for animations
+
+NEW FEATURES (via subagent Task ID 7):
+- FEATURE 1: JSON-LD Structured Data
+  - Product detail page: Product schema + BreadcrumbList schema
+  - Service detail page: Service schema + BreadcrumbList schema
+  - Homepage: Organization schema + WebSite schema (added by main agent)
+  - All use <script type="application/ld+json"> tags
+
+- FEATURE 2: Recently Viewed Products
+  - src/stores/recently-viewed.ts — Zustand store with persist, max 10 items, addView() + clear()
+  - src/components/public/recently-viewed.tsx — horizontal scrollable "Dilihat Terakhir" section
+  - src/components/public/record-product-view.tsx — invisible component that records views
+  - Integrated on product detail page below related products
+
+- FEATURE 3: Admin Dashboard Enhancement
+  - /api/admin/stats/chart-data — monthly inquiry counts (6 months) + popular products
+  - src/components/admin/inquiry-chart.tsx — CSS bar chart showing inquiry counts by month
+  - src/components/admin/popular-products.tsx — Top 5 most inquired products list
+  - Both added to admin dashboard in 2-column grid
+
+- FEATURE 4: Testimonials Section
+  - Prisma model: Testimonial (name, company, position, content, rating, active, order)
+  - 4 seeded testimonials (Indonesian) — chemical, F&B, oil&gas, manufacturing industries
+  - Public API: /api/public/testimonials
+  - TestimonialCard — premium card with Quote icon, star rating, amber accent
+  - TestimonialsSection — carousel with auto-rotate (5s), prev/next, dots indicator
+  - Added to homepage between Process and Industries sections
+  - Admin CRUD: /admin/testimonials (list, new, edit) + form component with star picker
+  - Admin sidebar: added "Testimoni" nav item with MessageSquareQuote icon
+
+Verification:
+- Homepage: testimonials carousel (4 items with prev/next/dots), scroll-reveal animations, hero particles ✓
+- Product detail: "Dilihat Terakhir" recently viewed section, JSON-LD schemas ✓
+- All pages return 200, lint: 0 errors ✓
+
+Stage Summary:
+- 15+ new files created, 10+ existing files modified
+- Major styling upgrade: scroll-reveal animations, hero particles, glassmorphism, enhanced hover effects
+- 4 new features: JSON-LD SEO, recently viewed products, admin dashboard charts, testimonials carousel with admin CRUD
+- Project now has 13+ homepage sections, comprehensive admin CMS with 10 content types, and premium visual polish
+- No bugs, lint clean, all routes functional
+
+Next-phase recommendations:
+- Add product image gallery (multiple images per product)
+- Add email notification when inquiry is submitted (SMTP)
+- Add multi-language support (id/en toggle)
+- Add admin activity log / audit trail
+- Add product wishlist feature
+- Add advanced search with autocomplete
+- Add Open Graph dynamic image generation (next/og)

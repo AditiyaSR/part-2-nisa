@@ -301,6 +301,88 @@
     color: transparent;
   }
 
+  /* Glassmorphism utility */
+  .glass {
+    background: color-mix(in oklch, var(--background) 75%, transparent);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+  }
+  .glass-strong {
+    background: color-mix(in oklch, var(--background) 85%, transparent);
+    backdrop-filter: blur(24px) saturate(200%);
+    -webkit-backdrop-filter: blur(24px) saturate(200%);
+    border: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent);
+  }
+
+  /* Card shimmer sweep effect */
+  .shimmer-sweep {
+    position: relative;
+    overflow: hidden;
+  }
+  .shimmer-sweep::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 30%,
+      color-mix(in oklch, var(--accent-amber) 8%, transparent) 45%,
+      color-mix(in oklch, var(--accent-amber) 15%, transparent) 50%,
+      color-mix(in oklch, var(--accent-amber) 8%, transparent) 55%,
+      transparent 70%
+    );
+    transform: translateX(-100%);
+    animation: shimmer-sweep 1.8s ease-out 0.5s 1 forwards;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Amber glow border on hover (for cards) */
+  .amber-glow-hover {
+    transition: box-shadow 0.35s ease, border-color 0.35s ease;
+  }
+  .amber-glow-hover:hover {
+    border-color: color-mix(in oklch, var(--accent-amber) 50%, transparent) !important;
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--accent-amber) 30%, transparent),
+      0 0 24px -6px color-mix(in oklch, var(--accent-amber) 35%, transparent),
+      0 12px 32px -8px color-mix(in oklch, var(--foreground) 20%, transparent);
+  }
+
+  /* Pulsing amber border glow for stats */
+  .amber-pulse-border {
+    animation: amber-pulse-border 3s ease-in-out infinite;
+  }
+
+  /* Process timeline connecting line */
+  .process-line-h {
+    position: absolute;
+    top: 50%;
+    right: -1px;
+    width: calc(100% / 4 - 1px);
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      var(--accent-amber),
+      color-mix(in oklch, var(--accent-amber) 30%, transparent)
+    );
+    transform: translateY(-50%);
+  }
+  .process-line-v {
+    position: absolute;
+    bottom: -1px;
+    left: 50%;
+    width: 2px;
+    height: 24px;
+    background: linear-gradient(
+      180deg,
+      var(--accent-amber),
+      color-mix(in oklch, var(--accent-amber) 30%, transparent)
+    );
+    transform: translateX(-50%);
+  }
+
   /* Animated underline (for nav links / special links) */
   .animated-underline {
     position: relative;
@@ -419,6 +501,64 @@
   }
   .animate-float {
     animation: float 4s ease-in-out infinite;
+  }
+
+  /* Shimmer sweep for card entrance */
+  @keyframes shimmer-sweep {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  /* Pulsing amber border glow */
+  @keyframes amber-pulse-border {
+    0%, 100% {
+      box-shadow:
+        0 0 0 1px color-mix(in oklch, var(--accent-amber) 20%, transparent),
+        0 0 8px -2px color-mix(in oklch, var(--accent-amber) 15%, transparent);
+    }
+    50% {
+      box-shadow:
+        0 0 0 1px color-mix(in oklch, var(--accent-amber) 45%, transparent),
+        0 0 20px -4px color-mix(in oklch, var(--accent-amber) 30%, transparent);
+    }
+  }
+
+  /* Hero headline gradient shift */
+  @keyframes gradient-shift {
+    0%, 100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+  .animate-gradient-shift {
+    background-size: 200% 200%;
+    animation: gradient-shift 6s ease infinite;
+  }
+
+  /* Particle float animation */
+  @keyframes particle-float {
+    0% {
+      transform: translateY(0) translateX(0);
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    90% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-100vh) translateX(20px);
+      opacity: 0;
+    }
+  }
+
+  /* Progress dot on timeline */
+  @keyframes progress-dot {
+    0% { left: 0%; }
+    100% { left: 100%; }
   }
 }
 
