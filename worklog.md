@@ -709,3 +709,38 @@ Next-phase recommendations:
 - Add product wishlist feature
 - Add advanced search with autocomplete
 - Add Open Graph dynamic image generation (next/og)
+
+---
+Task ID: cron-review-antigravity-prompt
+Agent: main (cron-triggered)
+Task: Generate comprehensive Antigravity prompt for project continuation + deployment
+
+Work Log:
+- Read /home/z/my-project/worklog.md — confirmed project in stable, fully-verified state (13 original todos + cron reviews 1-3 all complete)
+- Read critical reference files: package.json, prisma/schema.prisma, src/config/site.ts, next.config.ts, src/lib/db.ts, src/lib/whatsapp.ts, src/lib/auth.ts, src/lib/security.ts, src/stores/cart.ts, src/app/layout.tsx, src/app/globals.css
+- Created /home/z/my-project/ANTIGRAVITY_PROMPT.md (1160 lines) — comprehensive self-contained prompt for Google Antigravity
+
+Stage Summary:
+- ANTIGRAVITY_PROMPT.md contains 15 sections:
+  0. Role & objective (senior engineer, hard rules, Bahasa Indonesia, amber theme)
+  1. Tech stack + exact install command (Next.js 16, TS 5, Prisma 6, Tailwind 4, shadcn New York, Zustand, Framer Motion, bcryptjs)
+  2. Complete project structure tree (200+ files)
+  3. Centralized site config (site.ts)
+  4. Full Prisma schema (10 models: AdminUser, AdminSession, Category, Product, Service, CompanyProfile, HeroSection, SiteSettings, InquiryLog, Faq, IndustryServed, Testimonial)
+  5. Seed data specification (real CV. DUTA ENGINEERING data: admin user, 4 categories, 15 products, 6 services, profile, hero, settings, 8 FAQs, 6 industries, 4 testimonials)
+  6. Core library code (db.ts, auth.ts, security.ts, whatsapp.ts, cart store, validators spec, api-helpers)
+  7. Root layout (Geist font, ThemeProvider, Toaster, full metadata)
+  8. Theme spec (OKLCH industrial dark-navy + amber, custom utility classes, no indigo)
+  9. next.config.ts (standalone output + security headers)
+  10. .env variables
+  11. Full feature spec (13 homepage sections, products/services with detail + JSON-LD, cart + WhatsApp checkout, comparison, SEO, search, full admin CMS with 10 content types)
+  12. Deployment: Vercel (Postgres), Docker (SQLite, Dockerfile + docker-compose), VPS (PM2 + Caddy) + post-deploy checklist
+  13. Build order (19 sequential steps)
+  14. Admin credentials
+  15. Success criteria (10 items)
+- Document is copy-paste ready for Antigravity — contains all foundational code + detailed specs for every component/page/API
+
+Next-phase recommendations:
+- User can now paste ANTIGRAVITY_PROMPT.md into Google Antigravity to recreate the full project there
+- For production Vercel deploy: switch Prisma to PostgreSQL (Neon/Supabase) and add postinstall + vercel-build scripts
+- Change default admin password after first deploy
