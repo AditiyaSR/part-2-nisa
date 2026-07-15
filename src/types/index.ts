@@ -28,6 +28,7 @@ export interface Product {
   shortDescription?: string | null;
   description?: string | null;
   image?: string | null;
+  images?: string[] | null;
   categoryId?: string | null;
   category?: Category | null;
   featured: boolean;

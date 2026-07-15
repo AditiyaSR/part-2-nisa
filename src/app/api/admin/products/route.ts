@@ -10,6 +10,7 @@ import {
   parseSpecs,
 } from "@/lib/api-helpers";
 import { productSchema } from "@/lib/validators";
+import { logActivity } from "@/lib/activity-log";
 import type { Product, Category } from "@/types";
 
 type ProductWithCategory = {
@@ -34,6 +35,7 @@ type ProductWithCategory = {
   active: boolean;
   order: number;
   specs: string | null;
+  images: string | null;
   brandEquivalent: string | null;
 };
 
@@ -62,6 +64,7 @@ function mapProduct(row: ProductWithCategory): Product {
     active: row.active,
     order: row.order,
     specs: parseSpecs(row.specs),
+    images: row.images ? (JSON.parse(row.images) as string[]) : null,
     brandEquivalent: row.brandEquivalent,
   };
 }
@@ -110,6 +113,7 @@ export async function POST(req: NextRequest) {
       order,
       brandEquivalent,
       specs,
+      images,
     } = parsed.data;
 
     const created = await db.product.create({
@@ -125,8 +129,19 @@ export async function POST(req: NextRequest) {
         order,
         brandEquivalent: brandEquivalent ?? null,
         specs: specs && specs.length > 0 ? JSON.stringify(specs) : null,
+        images: images && images.length > 0 ? JSON.stringify(images) : null,
       },
       include: { category: true },
+    });
+
+    // Log activity
+    await logActivity({
+      adminId: admin.id,
+      adminName: admin.name,
+      action: "create_product",
+      entity: "product",
+      entityId: created.id,
+      details: { name: created.name, slug: created.slug },
     });
 
     return ok(mapProduct(created as unknown as ProductWithCategory), 201);

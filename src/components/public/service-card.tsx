@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   CheckCircle2,
+  Eye,
   Hammer,
   ListChecks,
   Plus,
@@ -56,7 +57,9 @@ interface ServiceCardProps {
  * - Amber glow on hover border
  * - Image zoom with slight rotation on hover
  * - Shimmer sweep on first render
- * - Mirrors ProductCard pattern but for services.
+ * - Quick view eye icon on hover (top-right)
+ * - Animated amber bottom border accent on hover
+ * - Featured badge with glow effect
  */
 export function ServiceCard({ service, className }: ServiceCardProps) {
   const addItem = useCart((s) => s.addItem);
@@ -94,12 +97,18 @@ export function ServiceCard({ service, className }: ServiceCardProps) {
   return (
     <article
       className={cn(
-        "industrial-card amber-glow-hover shimmer-sweep group flex flex-col",
+        "industrial-card amber-glow-hover shimmer-sweep group relative flex flex-col overflow-hidden",
         shimmerDone && "shimmer-done",
         className,
       )}
       aria-labelledby={`service-${service.id}-title`}
     >
+      {/* ===== Animated bottom border accent (amber, left→right on hover) ===== */}
+      <div
+        className="absolute bottom-0 left-0 right-0 z-10 h-[3px] origin-left scale-x-0 bg-gradient-to-r from-[var(--accent-amber)] via-[var(--accent-amber)]/80 to-[var(--accent-amber)]/40 transition-transform duration-500 ease-out group-hover:scale-x-100"
+        aria-hidden="true"
+      />
+
       {/* ===== Linked block: image + name ===== */}
       <Link
         href={detailHref}
@@ -134,9 +143,9 @@ export function ServiceCard({ service, className }: ServiceCardProps) {
             </div>
           )}
 
-          {/* Featured badge */}
+          {/* Featured badge — with glow effect */}
           {service.featured ? (
-            <Badge className="absolute left-3 top-3 gap-1 border-transparent bg-[var(--accent-amber)] text-[oklch(0.18_0.02_255)] shadow-sm">
+            <Badge className="absolute left-3 top-3 gap-1 border-transparent bg-[var(--accent-amber)] text-[oklch(0.18_0.02_255)] shadow-sm animate-pulse-glow">
               <Star className="size-3" aria-hidden="true" />
               Featured
             </Badge>
@@ -162,6 +171,16 @@ export function ServiceCard({ service, className }: ServiceCardProps) {
               <ArrowUpRight className="size-4 text-amber-accent" />
             </span>
           </div>
+
+          {/* Quick view eye icon — appears on hover (top-right) */}
+          <Link
+            href={detailHref}
+            aria-label={`Lihat detail ${service.name}`}
+            className="absolute right-3 top-3 z-20 flex size-8 items-center justify-center rounded-full border border-border/60 bg-background/90 text-foreground opacity-0 backdrop-blur-sm transition-all duration-300 group-hover:opacity-100 hover:border-[var(--accent-amber)]/60 hover:text-amber-accent"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Eye className="size-3.5" aria-hidden="true" />
+          </Link>
         </div>
 
         {/* Name (also part of the link) */}

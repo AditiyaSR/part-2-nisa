@@ -72,6 +72,22 @@ export function ProductDetailClient({
   const specs = product.specs ?? [];
   const categorySlug = product.category?.slug;
 
+  // Parse images array from product
+  const galleryImages = React.useMemo(() => {
+    const imgs: string[] = [];
+    if (product.image) imgs.push(product.image);
+    if (product.images && product.images.length > 0) {
+      product.images.forEach((img) => {
+        if (img && !imgs.includes(img)) imgs.push(img);
+      });
+    }
+    return imgs;
+  }, [product.image, product.images]);
+
+  const [selectedImage, setSelectedImage] = React.useState<string | null>(
+    galleryImages[0] ?? null
+  );
+
   const trustItems = [
     {
       icon: Globe2,
@@ -128,15 +144,16 @@ export function ProductDetailClient({
               className="flex flex-col gap-4"
             >
               <div className="relative aspect-square w-full overflow-hidden rounded-lg border border-border bg-card shadow-sm sm:aspect-[4/3] lg:aspect-square">
-                {product.image ? (
+                {selectedImage ? (
                   <motion.div
+                    key={selectedImage}
                     initial={{ scale: 1.1, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
                     className="absolute inset-0"
                   >
                     <Image
-                      src={product.image}
+                      src={selectedImage}
                       alt={product.name}
                       fill
                       priority
@@ -165,32 +182,60 @@ export function ProductDetailClient({
                 ) : null}
               </div>
 
-              {/* Thumbnail row */}
-              <div className="flex gap-3">
-                <div className="relative size-20 overflow-hidden rounded-md border border-border bg-muted">
-                  {product.image ? (
-                    <Image
-                      src={product.image}
-                      alt=""
-                      fill
-                      sizes="80px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center">
-                      <ProductCategoryGlyph
-                        slug={categorySlug}
-                        className="size-6 text-muted-foreground"
-                        strokeWidth={1.5}
+              {/* Thumbnail gallery row */}
+              {galleryImages.length > 1 ? (
+                <div className="flex gap-3 overflow-x-auto pb-1">
+                  {galleryImages.map((img, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setSelectedImage(img)}
+                      className="relative size-20 shrink-0 overflow-hidden rounded-md border bg-muted transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-amber)]/60 focus:ring-offset-2"
+                      aria-label={`Lihat gambar ${idx + 1}`}
+                    >
+                      <Image
+                        src={img}
+                        alt={`${product.name} — gambar ${idx + 1}`}
+                        fill
+                        sizes="80px"
+                        className="object-cover"
                       />
-                    </div>
-                  )}
-                  <span
-                    className="absolute inset-0 rounded-md ring-2 ring-[var(--accent-amber)]/60 ring-offset-2 ring-offset-background"
-                    aria-hidden="true"
-                  />
+                      {selectedImage === img && (
+                        <span
+                          className="absolute inset-0 rounded-md ring-2 ring-[var(--accent-amber)]/60 ring-offset-2 ring-offset-background"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  ))}
                 </div>
-              </div>
+              ) : galleryImages.length === 1 ? (
+                <div className="flex gap-3">
+                  <div className="relative size-20 overflow-hidden rounded-md border border-border bg-muted">
+                    {galleryImages[0] ? (
+                      <Image
+                        src={galleryImages[0]}
+                        alt=""
+                        fill
+                        sizes="80px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <ProductCategoryGlyph
+                          slug={categorySlug}
+                          className="size-6 text-muted-foreground"
+                          strokeWidth={1.5}
+                        />
+                      </div>
+                    )}
+                    <span
+                      className="absolute inset-0 rounded-md ring-2 ring-[var(--accent-amber)]/60 ring-offset-2 ring-offset-background"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+              ) : null}
             </motion.div>
 
             {/* ===== RIGHT: info with stagger entrance ===== */}

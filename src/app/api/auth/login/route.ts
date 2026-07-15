@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { db, ok, err, handleZodError, handleError } from "@/lib/api-helpers";
 import { loginSchema, type LoginInput } from "@/lib/validators";
 import { verifyPassword, createSession, setSessionCookie } from "@/lib/auth";
+import { logActivity } from "@/lib/activity-log";
 
 export async function POST(req: NextRequest) {
   try {
@@ -31,6 +32,13 @@ export async function POST(req: NextRequest) {
     }
 
     const token = await createSession(admin.id);
+
+    // Log the login activity
+    await logActivity({
+      adminId: admin.id,
+      adminName: admin.name,
+      action: "login",
+    });
 
     const res = ok({
       admin: {

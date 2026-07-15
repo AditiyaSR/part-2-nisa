@@ -63,6 +63,7 @@ export async function GET(req: NextRequest) {
       active: row.active,
       order: row.order,
       specs: parseSpecs(row.specs),
+      images: row.images ? (JSON.parse(row.images) as string[]) : null,
       brandEquivalent: row.brandEquivalent,
     }));
 

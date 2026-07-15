@@ -36,7 +36,7 @@ export function TrustBar() {
           {items.map(({ icon: Icon, label }) => (
             <li
               key={label}
-              className="flex min-w-[220px] shrink-0 snap-start items-center gap-3 sm:min-w-0"
+              className="flex min-w-[160px] shrink-0 snap-start items-center gap-3 sm:min-w-0"
             >
               <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-background">
                 <Icon className="size-4 text-amber-accent" aria-hidden="true" />

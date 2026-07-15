@@ -30,12 +30,18 @@ export function InquiryChart() {
     async function fetchChartData() {
       try {
         const res = await fetch("/api/admin/stats/chart-data");
+        if (!res.ok) {
+          console.warn("[InquiryChart] API returned", res.status);
+          return;
+        }
         const json = await res.json();
         if (json?.ok && json.data) {
           setData(json.data);
+        } else {
+          console.warn("[InquiryChart] Unexpected response:", json);
         }
-      } catch {
-        // Silently fail
+      } catch (err) {
+        console.warn("[InquiryChart] Fetch failed:", err);
       } finally {
         setLoading(false);
       }

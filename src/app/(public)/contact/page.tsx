@@ -6,11 +6,14 @@ import {
   MapPin,
   MessageCircle,
   Phone,
+  ShieldCheck,
+  Timer,
+  Wrench,
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { siteConfig } from "@/config/site";
 import type { CompanyProfile, SiteSettings } from "@/types";
-import { ContactForm } from "@/components/public/contact-form";
+import { ContactFormEnhanced } from "@/components/public/contact-form-enhanced";
 
 /**
  * Contact page — server component.
@@ -105,9 +108,14 @@ export default async function ContactPage() {
       >
         <div className="container mx-auto flex flex-col items-start justify-between gap-4 px-4 py-6 md:flex-row md:items-center md:px-6">
           <div className="flex items-center gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-md border border-[var(--accent-amber)]/50 bg-primary-foreground/10">
+            <span className="relative flex size-11 shrink-0 items-center justify-center rounded-md border border-[var(--accent-amber)]/50 bg-primary-foreground/10">
               <MessageCircle
                 className="size-5 text-amber-accent"
+                aria-hidden="true"
+              />
+              {/* Animated pulse ring around WhatsApp icon */}
+              <span
+                className="absolute inset-0 animate-ping rounded-md border border-[var(--accent-amber)]/40 opacity-40"
                 aria-hidden="true"
               />
             </span>
@@ -132,6 +140,82 @@ export default async function ContactPage() {
         </div>
       </section>
 
+      {/* ===== Decorative industrial divider ===== */}
+      <div
+        className="border-top-amber"
+        aria-hidden="true"
+      />
+
+      {/* ===== Mengapa memilih kami? — Trust points ===== */}
+      <section
+        className="bg-card/30 py-10 md:py-14"
+        aria-label="Mengapa memilih kami"
+      >
+        <div className="container mx-auto px-4 md:px-6">
+          <h2 className="mb-6 text-center text-lg font-semibold text-foreground sm:text-xl">
+            Mengapa memilih kami?
+          </h2>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            {/* Trust point 1 */}
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card p-5 text-center transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent-amber)]/40 hover:shadow-md">
+              <span className="flex size-12 items-center justify-center rounded-full border border-[var(--accent-amber)]/40 bg-[var(--accent-amber)]/10">
+                <ShieldCheck
+                  className="size-5 text-amber-accent"
+                  aria-hidden="true"
+                />
+              </span>
+              <h3 className="text-sm font-semibold text-foreground">
+                Berpengalaman Sejak 2003
+              </h3>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Lebih dari 20 tahun melayani kebutuhan engineering industri di
+                Indonesia dengan kualitas terpercaya.
+              </p>
+            </div>
+
+            {/* Trust point 2 */}
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card p-5 text-center transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent-amber)]/40 hover:shadow-md">
+              <span className="flex size-12 items-center justify-center rounded-full border border-[var(--accent-amber)]/40 bg-[var(--accent-amber)]/10">
+                <Wrench
+                  className="size-5 text-amber-accent"
+                  aria-hidden="true"
+                />
+              </span>
+              <h3 className="text-sm font-semibold text-foreground">
+                Teknisi Ahli &amp; Terlatih
+              </h3>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Tim teknisi berpengalaman dalam repair, overhaul, dan
+                pembuatan komponen mesin industri.
+              </p>
+            </div>
+
+            {/* Trust point 3 */}
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card p-5 text-center transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent-amber)]/40 hover:shadow-md">
+              <span className="flex size-12 items-center justify-center rounded-full border border-[var(--accent-amber)]/40 bg-[var(--accent-amber)]/10">
+                <Timer
+                  className="size-5 text-amber-accent"
+                  aria-hidden="true"
+                />
+              </span>
+              <h3 className="text-sm font-semibold text-foreground">
+                Respons Cepat &amp; Tepat Waktu
+              </h3>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Pengerjaan tepat waktu dengan standar kualitas ketat — downtime
+                minimal untuk operasional Anda.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== Decorative industrial divider ===== */}
+      <div
+        className="border-top-amber"
+        aria-hidden="true"
+      />
+
       {/* ===== Contact info + form ===== */}
       <section className="py-16 md:py-24" aria-label="Informasi kontak dan form">
         <div className="container mx-auto px-4 md:px-6">
@@ -147,8 +231,8 @@ export default async function ContactPage() {
               </p>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {/* Address */}
-                <div className="industrial-card flex flex-col gap-3 p-5">
+                {/* Address — amber left border accent */}
+                <div className="flex flex-col gap-3 rounded-lg border border-border border-l-[3px] border-l-[var(--accent-amber)] bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md">
                   <div className="flex items-center gap-2.5">
                     <span className="flex size-9 items-center justify-center rounded-md border border-border bg-muted">
                       <MapPin
@@ -165,8 +249,8 @@ export default async function ContactPage() {
                   </p>
                 </div>
 
-                {/* Working hours */}
-                <div className="industrial-card flex flex-col gap-3 p-5">
+                {/* Working hours — amber left border accent */}
+                <div className="flex flex-col gap-3 rounded-lg border border-border border-l-[3px] border-l-[var(--accent-amber)] bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md">
                   <div className="flex items-center gap-2.5">
                     <span className="flex size-9 items-center justify-center rounded-md border border-border bg-muted">
                       <Clock
@@ -183,17 +267,22 @@ export default async function ContactPage() {
                   </p>
                 </div>
 
-                {/* WhatsApp */}
+                {/* WhatsApp — amber left border + animated pulse icon */}
                 <a
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="industrial-card flex flex-col gap-3 p-5 transition-colors hover:border-foreground/20"
+                  className="flex flex-col gap-3 rounded-lg border border-border border-l-[3px] border-l-[var(--accent-amber)] bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="flex size-9 items-center justify-center rounded-md border border-border bg-muted">
+                    <span className="relative flex size-9 items-center justify-center rounded-md border border-border bg-muted">
                       <MessageCircle
                         className="size-4 text-amber-accent"
+                        aria-hidden="true"
+                      />
+                      {/* Pulse animation on WhatsApp icon */}
+                      <span
+                        className="absolute inset-0 animate-ping rounded-md border border-[var(--accent-amber)]/30 opacity-50"
                         aria-hidden="true"
                       />
                     </span>
@@ -206,10 +295,10 @@ export default async function ContactPage() {
                   </p>
                 </a>
 
-                {/* Email */}
+                {/* Email — amber left border accent */}
                 <a
                   href={`mailto:${emailValue}`}
-                  className="industrial-card flex flex-col gap-3 p-5 transition-colors hover:border-foreground/20"
+                  className="flex flex-col gap-3 rounded-lg border border-border border-l-[3px] border-l-[var(--accent-amber)] bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md"
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="flex size-9 items-center justify-center rounded-md border border-border bg-muted">
@@ -231,7 +320,7 @@ export default async function ContactPage() {
                 {phoneValue.trim().length > 0 ? (
                   <a
                     href={`tel:${phoneValue}`}
-                    className="industrial-card flex flex-col gap-3 p-5 transition-colors hover:border-foreground/20 sm:col-span-2"
+                    className="flex flex-col gap-3 rounded-lg border border-border border-l-[3px] border-l-[var(--accent-amber)] bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md sm:col-span-2"
                   >
                     <div className="flex items-center gap-2.5">
                       <span className="flex size-9 items-center justify-center rounded-md border border-border bg-muted">
@@ -251,9 +340,18 @@ export default async function ContactPage() {
                 ) : null}
               </div>
 
-              {/* Map (only if mapEmbedUrl exists) */}
+              {/* Map (only if mapEmbedUrl exists) — styled container */}
               {mapEmbedUrl ? (
-                <div className="overflow-hidden rounded-lg border border-border bg-card">
+                <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+                  <div className="flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-2.5">
+                    <MapPin
+                      className="size-4 text-amber-accent"
+                      aria-hidden="true"
+                    />
+                    <span className="text-xs font-semibold uppercase tracking-[0.15em] text-foreground">
+                      Lokasi Workshop
+                    </span>
+                  </div>
                   <div className="aspect-[16/9] w-full">
                     <iframe
                       src={mapEmbedUrl}
@@ -269,7 +367,7 @@ export default async function ContactPage() {
             </div>
 
             {/* ===== Right: inquiry form ===== */}
-            <div className="industrial-card flex flex-col gap-5 p-6 md:p-8">
+            <div className="flex flex-col gap-5 rounded-lg border border-border bg-card p-6 shadow-sm md:p-8">
               <div className="flex flex-col gap-2">
                 <span className="section-eyebrow">
                   <span
@@ -282,11 +380,11 @@ export default async function ContactPage() {
                   Form Kontak
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Isi form berikut — pesan akan diteruskan ke WhatsApp kami.
+                  Isi form berikut — pesan akan diteruskan melalui WhatsApp atau email kami.
                 </p>
               </div>
 
-              <ContactForm whatsappNumber={whatsappNumber} />
+              <ContactFormEnhanced whatsappNumber={whatsappNumber} companyEmail={emailValue} />
             </div>
           </div>
         </div>

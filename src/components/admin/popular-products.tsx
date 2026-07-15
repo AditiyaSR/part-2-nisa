@@ -28,12 +28,18 @@ export function PopularProducts() {
     async function fetchData() {
       try {
         const res = await fetch("/api/admin/stats/chart-data");
+        if (!res.ok) {
+          console.warn("[PopularProducts] API returned", res.status);
+          return;
+        }
         const json = await res.json();
         if (json?.ok && json.data?.popularProducts) {
           setProducts(json.data.popularProducts);
+        } else {
+          console.warn("[PopularProducts] Unexpected response:", json);
         }
-      } catch {
-        // Silently fail
+      } catch (err) {
+        console.warn("[PopularProducts] Fetch failed:", err);
       } finally {
         setLoading(false);
       }

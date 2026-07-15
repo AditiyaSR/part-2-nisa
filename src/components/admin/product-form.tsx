@@ -75,6 +75,11 @@ export function ProductForm({
       ? product.specs.map((s) => ({ label: s.label, value: s.value }))
       : [{ label: "", value: "" }]
   );
+  const [images, setImages] = useState<string[]>(
+    product?.images && product.images.length > 0
+      ? product.images
+      : []
+  );
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -113,6 +118,18 @@ export function ProductForm({
     );
   }
 
+  function updateImage(idx: number, value: string) {
+    setImages((prev) => prev.map((img, i) => (i === idx ? value : img)));
+  }
+
+  function addImage() {
+    setImages((prev) => [...prev, ""]);
+  }
+
+  function removeImage(idx: number) {
+    setImages((prev) => prev.filter((_, i) => i !== idx));
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
@@ -143,6 +160,9 @@ export function ProductForm({
       order: Number.isFinite(parseInt(order, 10)) ? parseInt(order, 10) : 0,
       brandEquivalent: brandEquivalent.trim() || null,
       specs: cleanSpecs.length > 0 ? cleanSpecs : null,
+      images: images.filter((img) => img.trim()).length > 0
+        ? images.filter((img) => img.trim())
+        : null,
     };
 
     setLoading(true);
@@ -375,6 +395,58 @@ export function ProductForm({
                 </Label>
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Galeri Gambar</CardTitle>
+            <CardDescription>
+              Tambahkan beberapa URL gambar untuk galeri produk. Gambar utama menggunakan field “URL Gambar” di atas.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {images.map((img, idx) => (
+              <div
+                key={idx}
+                className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]"
+              >
+                <Input
+                  aria-label={`Gambar URL ${idx + 1}`}
+                  value={img}
+                  onChange={(e) => updateImage(idx, e.target.value)}
+                  placeholder="https://…/product-detail.jpg"
+                  maxLength={1000}
+                  disabled={loading}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="text-destructive hover:text-destructive"
+                  onClick={() => removeImage(idx)}
+                  disabled={loading}
+                  aria-label="Hapus gambar"
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={addImage}
+              disabled={loading || images.length >= 10}
+            >
+              <Plus className="size-4" />
+              Tambah Gambar
+            </Button>
+            {images.length >= 10 && (
+              <p className="text-[11px] text-muted-foreground">
+                Maksimal 10 gambar tambahan.
+              </p>
+            )}
           </CardContent>
         </Card>
 

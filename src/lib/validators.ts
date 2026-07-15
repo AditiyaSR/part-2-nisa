@@ -44,6 +44,11 @@ export const productSchema = z.object({
     .max(20)
     .optional()
     .nullable(),
+  images: z
+    .array(z.string().url("URL gambar tidak valid").max(1000))
+    .max(10)
+    .optional()
+    .nullable(),
 });
 
 // ===== Service =====

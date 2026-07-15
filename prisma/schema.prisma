@@ -61,6 +61,7 @@ model Product {
   active           Boolean   @default(true)
   order            Int       @default(0)
   specs            String?   // JSON string of key-value spec pairs
+  images           String?   // JSON string of image URL array
   brandEquivalent  String?   // brand yang dapat dibuat equivalent-nya
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -172,6 +173,22 @@ model IndustryServed {
   updatedAt   DateTime @updatedAt
 
   @@index([active])
+}
+
+// ===== ACTIVITY LOG (audit trail) =====
+model ActivityLog {
+  id        String   @id @default(cuid())
+  adminId   String?
+  adminName String?
+  action    String   // e.g. "create_product", "update_hero", "delete_faq", "login"
+  entity    String?  // e.g. "product", "service", "faq"
+  entityId  String?  // the ID of the affected record
+  details   String?  // JSON string with additional info
+  createdAt DateTime @default(now())
+
+  @@index([adminId])
+  @@index([action])
+  @@index([createdAt])
 }
 
 // ===== TESTIMONIALS =====

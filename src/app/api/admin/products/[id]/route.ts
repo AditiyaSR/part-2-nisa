@@ -11,6 +11,7 @@ import {
   parseSpecs,
 } from "@/lib/api-helpers";
 import { productSchema } from "@/lib/validators";
+import { logActivity } from "@/lib/activity-log";
 import type { Product, Category } from "@/types";
 
 type ProductWithCategory = {
@@ -35,6 +36,7 @@ type ProductWithCategory = {
   active: boolean;
   order: number;
   specs: string | null;
+  images: string | null;
   brandEquivalent: string | null;
 };
 
@@ -63,6 +65,7 @@ function mapProduct(row: ProductWithCategory): Product {
     active: row.active,
     order: row.order,
     specs: parseSpecs(row.specs),
+    images: row.images ? (JSON.parse(row.images) as string[]) : null,
     brandEquivalent: row.brandEquivalent,
   };
 }
@@ -125,6 +128,7 @@ export async function PUT(
       order,
       brandEquivalent,
       specs,
+      images,
     } = parsed.data;
 
     const updated = await db.product.update({
@@ -141,6 +145,7 @@ export async function PUT(
         order,
         brandEquivalent: brandEquivalent ?? null,
         specs: specs && specs.length > 0 ? JSON.stringify(specs) : null,
+        images: images && images.length > 0 ? JSON.stringify(images) : null,
       },
       include: { category: true },
     });
@@ -166,6 +171,16 @@ export async function DELETE(
 
     // Hard delete
     await db.product.delete({ where: { id } });
+
+    // Log activity
+    await logActivity({
+      adminId: admin.id,
+      adminName: admin.name,
+      action: "delete_product",
+      entity: "product",
+      entityId: id,
+      details: { name: existing.name, slug: existing.slug },
+    });
 
     return ok({ success: true });
   } catch (e) {

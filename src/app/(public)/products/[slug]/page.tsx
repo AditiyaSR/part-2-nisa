@@ -179,7 +179,7 @@ export default async function ProductDetailPage({
       product.shortDescription ||
       (product.description || "").slice(0, 300) ||
       `${product.name} — produk CV. DUTA ENGINEERING.`,
-    image: product.image || undefined,
+    image: product.image || `${siteConfig.url}/images/product-mechanical-seal.png`,
     brand: {
       "@type": "Brand",
       name: "CV. DUTA ENGINEERING",

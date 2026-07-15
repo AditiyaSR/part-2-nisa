@@ -9,12 +9,14 @@ import {
   FolderTree,
   HelpCircle,
   Image as ImageIcon,
+  KeyRound,
   LayoutDashboard,
   Loader2,
   LogOut,
   MessageSquareQuote,
   MessageSquareText,
   Package,
+  ScrollText,
   Settings,
   ShieldCheck,
   Wrench,
@@ -80,6 +82,8 @@ const NAV_ITEMS: NavItem[] = [
     href: "/admin/settings",
     icon: Settings,
   },
+  { label: "Ubah Password", href: "/admin/settings/password", icon: KeyRound },
+  { label: "Log Aktivitas", href: "/admin/activity-logs", icon: ScrollText },
 ];
 
 function isActive(item: NavItem, pathname: string): boolean {
@@ -107,6 +111,8 @@ function getCrumb(pathname: string): { label: string; href?: string }[] {
     profile: "Profil Perusahaan",
     hero: "Hero Section",
     settings: "Pengaturan Situs",
+    password: "Ubah Password",
+    "activity-logs": "Log Aktivitas",
     new: "Tambah",
   };
 
