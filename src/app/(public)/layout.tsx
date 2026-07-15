@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { CartDrawer } from "@/components/layout/cart-drawer";
 import { BackToTop } from "@/components/layout/back-to-top";
 import { CookieConsent } from "@/components/layout/cookie-consent";
+import { CompareBar } from "@/components/layout/compare-bar";
 
 /**
  * Public layout wrapper.
@@ -15,9 +16,9 @@ import { CookieConsent } from "@/components/layout/cookie-consent";
  *    the flex column wrapper, this guarantees the footer sticks to the
  *    viewport bottom on short pages and is pushed down naturally on long pages.
  *
- * `<CartDrawer />`, `<BackToTop />`, and `<CookieConsent />` are mounted once
- * at the end so they render as fixed-position overlays accessible from any
- * public page.
+ * `<CartDrawer />`, `<CompareBar />`, `<BackToTop />`, and `<CookieConsent />`
+ * are mounted once at the end so they render as fixed-position overlays
+ * accessible from any public page.
  */
 export default function PublicLayout({
   children,
@@ -30,6 +31,7 @@ export default function PublicLayout({
       <main className="flex-1">{children}</main>
       <SiteFooter />
       <CartDrawer />
+      <CompareBar />
       <BackToTop />
       <CookieConsent />
     </div>

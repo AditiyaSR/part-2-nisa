@@ -1,4 +1,5 @@
 import {
+  Download,
   Eye,
   MessageSquareText,
 } from "lucide-react";
@@ -67,6 +68,14 @@ export default async function AdminInquiriesPage() {
             kontak.
           </p>
         </div>
+        {total > 0 ? (
+          <Button asChild variant="outline" size="sm">
+            <a href="/api/admin/inquiries/export" download>
+              <Download className="size-4" aria-hidden="true" />
+              Export CSV
+            </a>
+          </Button>
+        ) : null}
       </div>
 
       <Card>

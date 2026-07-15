@@ -420,3 +420,134 @@ Next-phase recommendations:
 - Add email notification when inquiry is submitted (via SMTP)
 - Add export inquiry to CSV/Excel in admin
 - Add product comparison feature (compare 2-3 products side by side)
+
+---
+Task ID: faq-testi
+Agent: full-stack-developer (FAQ + Industries CMS)
+Task: Add CMS-driven FAQ and Industries-served sections with admin CRUD
+
+Work Log:
+- Modified prisma/schema.prisma — appended Faq + IndustryServed models (with @@index([active]) and @unique slug for industries)
+- Run `bun run db:push` — schema synced successfully, Prisma Client v6.19.2 regenerated
+- Modified src/types/index.ts — appended Faq + IndustryServed interfaces
+- Modified src/lib/validators.ts — appended faqSchema (category enum umum|produk|layanan|inquiry) + industryServedSchema (slug regex, optional description/icon, order, active)
+- Created src/app/api/public/faqs/route.ts — GET active FAQs ordered by order asc, createdAt desc
+- Created src/app/api/public/industries/route.ts — GET active industries ordered by order asc, name asc
+- Created src/app/api/admin/faqs/route.ts — GET (all, admin-guarded) + POST (create with Zod)
+- Created src/app/api/admin/faqs/[id]/route.ts — GET + PUT + DELETE (Next.js 16 async params)
+- Created src/app/api/admin/industries/route.ts — GET (all) + POST (create)
+- Created src/app/api/admin/industries/[id]/route.ts — GET + PUT + DELETE
+- Created prisma/seed-faq-industries.ts — idempotent seed script (upsert by slug for industries; upsert by question+category for FAQs)
+- Run `bun prisma/seed-faq-industries.ts` — 8 FAQs + 6 industries seeded successfully
+- Created src/components/public/faq-accordion.tsx — client component using shadcn Accordion (type=single, collapsible), groups FAQs by category with translated labels (umum/produk/layanan/inquiry), amber-bordered industrial cards, WhatsApp CTA below
+- Modified src/app/(public)/page.tsx — extended Promise.all from 9 to 11 fetches (added faqRows + industryRows); added `industryIconMap` Lucide lookup (Factory, FlaskConical, UtensilsCrossed, Fuel, Zap, FileText, Package, Cog, Wrench); added Industries Served section (2/3/6-col responsive grid, amber-circle icons); added FAQ section (centered SectionHeading + FaqAccordion with WhatsApp CTA); inserted both between Process and Categories showcase
+- Created src/components/admin/faq-form.tsx — client form: question (input), answer (textarea), category (Select with 4 options), order (number), active (Switch); POST/PUT to /api/admin/faqs
+- Created src/components/admin/industry-form.tsx — client form: name (input), slug (auto-gen with RefreshCw button), description (textarea), icon (text input with Lucide hint), order, active; POST/PUT to /api/admin/industries
+- Created src/app/admin/(protected)/faqs/page.tsx — list table (Pertanyaan [line-clamp-1], Kategori badge, Status, Order, Aksi); reuses DeleteButton + EmptyState
+- Created src/app/admin/(protected)/faqs/new/page.tsx — renders <FaqForm />
+- Created src/app/admin/(protected)/faqs/[id]/page.tsx — fetches by id, renders <FaqForm faq={...} />
+- Created src/app/admin/(protected)/industries/page.tsx — list table (Nama, Slug, Ikon badge, Order, Status, Aksi)
+- Created src/app/admin/(protected)/industries/new/page.tsx — renders <IndustryForm />
+- Created src/app/admin/(protected)/industries/[id]/page.tsx — fetches by id, renders <IndustryForm industry={...} />
+- Modified src/components/admin/admin-shell.tsx — imported HelpCircle + Factory icons; added NAV_ITEMS entries { FAQ -> /admin/faqs (HelpCircle), Industri -> /admin/industries (Factory) } after Inquiry, before Profil Perusahaan; extended breadcrumb labelMap with faqs: "FAQ" and industries: "Industri"
+- Run `bun run lint` — passed cleanly, no errors
+- Verified dev server: GET / 200 (homepage renders with new sections, Faq + IndustryServed queries executed); GET /api/public/faqs 200 (8 FAQs returned); GET /api/public/industries 200 (6 industries returned); GET /admin/faqs 307 (redirect for auth — expected); GET /admin/faqs/new 307; GET /admin/industries 307; GET /admin/industries/new 307; all admin pages compile successfully
+
+Stage Summary:
+- Public homepage now has 2 new sections between Process and Categories showcase: Industries Served (responsive 2/3/6-col grid with amber-circle Lucide icons) and FAQ (shadcn Accordion grouped by category with WhatsApp CTA)
+- Full CMS CRUD for both FAQs (8 seeded) and Industries (6 seeded: Manufaktur, Chemical, Food & Beverage, Oil & Gas, Power Plant, Pulp & Paper) — admin sidebar updated with FAQ (HelpCircle) and Industri (Factory) entries; breadcrumb labelMap extended
+- All API routes follow existing patterns: requireAdmin guard, Zod validation, ok/err/handleError helpers, Next.js 16 async params (params: Promise<{ id: string }> + await params)
+- No blue/indigo colors used — amber accent throughout; NO emoji; Lucide icons only; responsive at 375/768/1280/1440px
+- Premium industrial styling consistent with existing homepage: industrial-card hover, section-eyebrow, amber accents, dark navy theme
+
+---
+Task ID: cron-review-2 (SEO + FAQ/Industries CMS + Product Comparison + CSV Export + Footer polish)
+Agent: main (cron-triggered web dev review)
+Task: Assess project status, perform QA, add new features (SEO files, FAQ + Industries CMS, product comparison, CSV export), improve footer styling
+
+Work Log:
+- Read worklog.md — project stable (5 public pages, admin CMS, cart+WhatsApp, detail pages, navbar search, animated stats, admin inquiries, back-to-top, cookie consent)
+- QA testing via agent-browser: all existing features working, no bugs found
+- Dev server running, lint clean, no console errors
+
+NEW FEATURES BUILT:
+
+  FEATURE 1 — SEO (robots.txt + sitemap.xml + manifest):
+  - src/app/robots.ts (dynamic robots.txt — disallows /admin and /api, references sitemap)
+  - src/app/sitemap.ts (dynamic sitemap — all static pages + active products + active services, with lastModified from DB)
+  - src/app/manifest.ts (PWA manifest — name, theme color #0f1729, icon)
+  - public/icon.svg (industrial logo SVG for manifest icon)
+  - Removed static public/robots.txt (conflicted with dynamic route)
+
+  FEATURE 2 — CMS-driven FAQ + Industries Served (subagent faq-testi):
+  - Prisma schema: added Faq + IndustryServed models
+  - Types + Zod validators (faqSchema, industryServedSchema)
+  - Seed: prisma/seed-faq-industries.ts (8 FAQs + 6 industries: Manufaktur, Chemical, Food & Beverage, Oil & Gas, Power Plant, Pulp & Paper)
+  - Public API: /api/public/faqs, /api/public/industries
+  - Admin API: full CRUD /api/admin/faqs, /api/admin/industries (+ [id])
+  - Admin pages: /admin/faqs (list+new+edit), /admin/industries (list+new+edit)
+  - Admin forms: FaqForm, IndustryForm (with slug auto-gen)
+  - Admin sidebar: added FAQ (HelpCircle) + Industri (Factory) nav items
+  - Homepage: 2 new sections between Process and Categories:
+    - "Industri yang dilayani" — 6 industry cards with Lucide icons in amber circles
+    - "Pertanyaan umum" — FAQ accordion (shadcn Accordion, grouped by category) + WhatsApp CTA
+
+  FEATURE 3 — Product Comparison:
+  - src/stores/compare.ts (Zustand + persist, max 3 products)
+  - src/components/public/compare-button.tsx (toggle button, shows active state)
+  - src/components/layout/compare-bar.tsx (floating bottom bar + Sheet comparison table with spec-by-spec rows)
+  - Updated product-card.tsx: added CompareButton alongside Add to Inquiry
+  - Updated product detail page: added CompareButton in action buttons row
+  - Updated (public)/layout.tsx: mounted CompareBar
+  - Comparison table shows: image, name, category, featured badge, description, brand equivalent, all spec labels (union), and "Lihat Detail" action per product
+
+  FEATURE 4 — Admin Inquiry CSV Export:
+  - src/app/api/admin/inquiries/export/route.ts (GET, admin-guarded, returns text/csv with BOM for Excel UTF-8 compat)
+  - CSV columns: ID, Tanggal, Kanal, Jumlah Item, Total Qty, Nama Customer, Perusahaan, Items (summary), Pesan
+  - Parses customer name/company from message "Dari:" line
+  - Updated /admin/inquiries page: added "Export CSV" button (download link) in header
+
+  STYLING ENHANCEMENTS:
+  - Enhanced site-footer.tsx:
+    - Top accent stripe (diagonal amber pattern)
+    - CTA band above footer columns ("Butuh mechanical seal...?" + WhatsApp button with amber glow)
+    - Contact icons now in amber-circle badges (size-6) instead of bare icons
+    - Animated underline on footer links
+    - Bottom bar: added "Admin" link (subtle, for quick access)
+    - Better visual hierarchy with separators
+
+- Verification (agent-browser end-to-end):
+  - Homepage: "Industri yang dilayani" section (6 industries) + "Pertanyaan umum" FAQ accordion (8 items) render ✓
+  - FAQ accordion: click expands to show answer ✓
+  - Products page: compare buttons (icon-only) on each product card ✓
+  - Comparison flow: click 2 compare buttons → compare bar appears → "Bandingkan Sekarang" enabled → Sheet opens with full comparison table (image, name, specs, equivalent, actions) ✓
+  - Product detail page: "Bandingkan" button present alongside "Tambah ke Inquiry" + "Chat via WhatsApp" ✓
+  - Admin /admin/faqs: list with 8 FAQs, Tambah FAQ button, Edit/Hapus actions ✓
+  - Admin /admin/industries: list with 6 industries, Tambah Industri button ✓
+  - Admin /admin/inquiries: "Export CSV" button present, CSV download returns valid CSV with BOM ✓
+  - robots.txt: returns dynamic content (disallow /admin, /api + sitemap reference) ✓
+  - sitemap.xml: returns valid XML with all pages + products + services ✓
+  - manifest.webmanifest: returns valid JSON ✓
+  - Footer: CTA band + accent stripe + animated underlines render ✓
+  - Lint: 0 errors, 0 warnings
+  - Dev log: no errors
+
+Stage Summary:
+- 20+ new files created, 5 existing files modified
+- SEO: dynamic robots.txt + sitemap.xml + PWA manifest (all DB-driven)
+- CMS: 2 new content types (FAQ, Industries Served) with full admin CRUD + seeded data
+- Product comparison: full feature (select up to 3, floating bar, side-by-side spec table)
+- Admin: inquiry CSV export with Excel-compatible UTF-8 BOM
+- Footer: premium redesign with CTA band, accent stripe, animated links
+- All features verified end-to-end via agent-browser
+- No bugs or errors
+
+Next-phase recommendations:
+- Add Open Graph dynamic image generation for product/service detail pages (using next/og)
+- Add structured data (JSON-LD) for products on detail pages (Product schema)
+- Add breadcrumb structured data (already has BreadcrumbList on breadcrumbs component)
+- Add email notification when inquiry submitted (SMTP integration)
+- Add product image gallery (multiple images per product)
+- Add "recently viewed products" section (client-side tracking)
+- Add admin dashboard charts (inquiries over time, popular products)
+- Add multi-language support (id/en toggle)

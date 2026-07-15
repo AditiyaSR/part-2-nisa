@@ -19,6 +19,7 @@ import { useCart } from "@/stores/cart";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CompareButton } from "@/components/public/compare-button";
 import type { Product } from "@/types";
 
 /**
@@ -198,17 +199,26 @@ export function ProductCard({ product, className }: ProductCardProps) {
         ) : null}
       </div>
 
-      {/* ===== Independent footer: Add to Inquiry button ===== */}
-      <div className="border-t border-border p-4">
+      {/* ===== Independent footer: Add to Inquiry + Compare buttons ===== */}
+      <div className="flex gap-2 border-t border-border p-4">
         <Button
           type="button"
           onClick={handleAdd}
           size="sm"
-          className="w-full"
+          className="flex-1"
         >
           <Plus className="size-4" aria-hidden="true" />
-          Tambah ke Inquiry
+          <span className="hidden sm:inline">Tambah ke Inquiry</span>
+          <span className="sm:hidden">Inquiry</span>
         </Button>
+        <CompareButton
+          product={product}
+          size="sm"
+          variant="outline"
+          label=""
+          labelActive=""
+          className="shrink-0"
+        />
       </div>
     </article>
   );

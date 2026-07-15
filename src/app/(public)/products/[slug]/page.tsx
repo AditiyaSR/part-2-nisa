@@ -27,6 +27,7 @@ import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import { SectionHeading } from "@/components/public/section-heading";
 import { ProductCard } from "@/components/public/product-card";
 import { AddToInquiryButton } from "@/components/public/add-to-inquiry-button";
+import { CompareButton } from "@/components/public/compare-button";
 import { Badge } from "@/components/ui/badge";
 
 /**
@@ -433,6 +434,12 @@ export default async function ProductDetailPage({
                   <MessageCircle className="size-4" aria-hidden="true" />
                   Chat via WhatsApp
                 </Link>
+                <CompareButton
+                  product={product}
+                  size="lg"
+                  variant="outline"
+                  className="shrink-0"
+                />
               </div>
 
               {/* Trust indicators */}
