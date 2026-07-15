@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, MessageCircle, Settings2, ShoppingCart } from "lucide-react";
+import { Menu, MessageCircle, Search, Settings2, ShoppingCart } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { useCart } from "@/stores/cart";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { NavbarSearch } from "@/components/layout/navbar-search";
 
 /**
  * Premium industrial sticky navbar.
@@ -32,6 +33,7 @@ export function SiteHeader() {
 
   const [mounted, setMounted] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
 
   React.useEffect(() => {
     setMounted(true);
@@ -40,6 +42,7 @@ export function SiteHeader() {
   // Close mobile sheet on route change.
   React.useEffect(() => {
     setMobileOpen(false);
+    setMobileSearchOpen(false);
   }, [pathname]);
 
   const isActive = (href: string) => {
@@ -107,7 +110,23 @@ export function SiteHeader() {
 
         {/* ===== Right: actions ===== */}
         <div className="flex items-center gap-2">
+          {/* Desktop search */}
+          <NavbarSearch className="hidden w-56 lg:block xl:w-64" />
+
           <ThemeToggle />
+
+          {/* Mobile search toggle */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            aria-label="Cari"
+            aria-expanded={mobileSearchOpen}
+            onClick={() => setMobileSearchOpen((v) => !v)}
+          >
+            <Search className="size-5" aria-hidden="true" />
+          </Button>
 
           <Button
             type="button"
@@ -158,6 +177,13 @@ export function SiteHeader() {
           </Button>
         </div>
       </div>
+
+      {/* ===== Mobile search bar (toggle) ===== */}
+      {mobileSearchOpen ? (
+        <div className="border-t border-border bg-background px-4 py-3 md:hidden">
+          <NavbarSearch className="w-full" />
+        </div>
+      ) : null}
 
       {/* ===== Mobile nav sheet ===== */}
       <Sheet

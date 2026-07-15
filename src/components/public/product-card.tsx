@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import Image from "next/image";
 import {
+  ArrowUpRight,
   CheckCircle2,
   CircleDot,
   Cog,
@@ -58,10 +60,13 @@ interface ProductCardProps {
  * Premium industrial product card.
  * - Industrial-card hover (lift + amber glow via CSS class).
  * - Image with category-aware Lucide icon fallback.
+ * - Image + name wrapped in a single `<Link>` to `/products/[slug]`.
+ * - Hover overlay on the image: "Lihat detail" with arrow icon.
  * - Featured badge (amber, top-left) + category label (top-right).
  * - 2-line name + 2-line shortDescription + first 2 specs as chips.
  * - "Equivalent available" hint if brandEquivalent is set.
- * - "Tambah ke Inquiry" button → addItem + openCart + success toast.
+ * - "Tambah ke Inquiry" button (independent — not inside the link) →
+ *   addItem + openCart + success toast.
  */
 export function ProductCard({ product, className }: ProductCardProps) {
   const addItem = useCart((s) => s.addItem);
@@ -71,6 +76,8 @@ export function ProductCard({ product, className }: ProductCardProps) {
     () => (product.specs ?? []).slice(0, 2),
     [product.specs],
   );
+
+  const detailHref = `/products/${product.slug}`;
 
   const handleAdd = () => {
     addItem({
@@ -89,59 +96,80 @@ export function ProductCard({ product, className }: ProductCardProps) {
 
   return (
     <article
-      className={cn("industrial-card flex flex-col", className)}
+      className={cn("industrial-card group flex flex-col", className)}
       aria-labelledby={`product-${product.id}-title`}
     >
-      {/* Image area */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-border bg-muted">
-        {product.image ? (
-          <Image
-            src={product.image}
-            alt={product.name}
-            fill
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="object-cover transition-transform duration-500 hover:scale-105"
-          />
-        ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent">
-            <ProductCategoryGlyph
-              slug={product.category?.slug}
-              className="size-12 text-amber-accent/70"
+      {/* ===== Linked block: image + name ===== */}
+      <Link
+        href={detailHref}
+        aria-label={product.name}
+        className="flex flex-col"
+      >
+        {/* Image area */}
+        <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-border bg-muted">
+          {product.image ? (
+            <Image
+              src={product.image}
+              alt={product.name}
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
             />
-            <span className="text-2xl font-bold uppercase text-foreground/30">
-              {product.name.charAt(0)}
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent">
+              <ProductCategoryGlyph
+                slug={product.category?.slug}
+                className="size-12 text-amber-accent/70"
+              />
+              <span className="text-2xl font-bold uppercase text-foreground/30">
+                {product.name.charAt(0)}
+              </span>
+            </div>
+          )}
+
+          {/* Featured badge */}
+          {product.featured ? (
+            <Badge className="absolute left-3 top-3 gap-1 border-transparent bg-[var(--accent-amber)] text-[oklch(0.18_0.02_255)] shadow-sm">
+              <Star className="size-3" aria-hidden="true" />
+              Featured
+            </Badge>
+          ) : null}
+
+          {/* Category label */}
+          {product.category?.name ? (
+            <Badge
+              variant="secondary"
+              className="absolute right-3 top-3 max-w-[60%] truncate border border-border/60 bg-background/80 text-foreground backdrop-blur"
+            >
+              {product.category.name}
+            </Badge>
+          ) : null}
+
+          {/* "Lihat detail" hover overlay */}
+          <div
+            className="absolute inset-0 flex items-center justify-center bg-primary/25 opacity-0 backdrop-blur-[2px] transition-opacity duration-300 group-hover:opacity-100"
+            aria-hidden="true"
+          >
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-background/95 px-3 py-1.5 text-sm font-semibold text-foreground shadow-sm">
+              Lihat detail
+              <ArrowUpRight className="size-4 text-amber-accent" />
             </span>
           </div>
-        )}
+        </div>
 
-        {/* Featured badge */}
-        {product.featured ? (
-          <Badge className="absolute left-3 top-3 gap-1 border-transparent bg-[var(--accent-amber)] text-[oklch(0.18_0.02_255)] shadow-sm">
-            <Star className="size-3" aria-hidden="true" />
-            Featured
-          </Badge>
-        ) : null}
-
-        {/* Category label */}
-        {product.category?.name ? (
-          <Badge
-            variant="secondary"
-            className="absolute right-3 top-3 max-w-[60%] truncate border border-border/60 bg-background/80 text-foreground backdrop-blur"
+        {/* Name (also part of the link) */}
+        <div className="p-4 pb-0">
+          <h3
+            id={`product-${product.id}-title`}
+            className="line-clamp-2 text-base font-semibold leading-snug text-foreground transition-colors group-hover:text-amber-accent"
           >
-            {product.category.name}
-          </Badge>
-        ) : null}
-      </div>
+            {product.name}
+          </h3>
+        </div>
+      </Link>
 
-      {/* Body */}
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <h3
-          id={`product-${product.id}-title`}
-          className="line-clamp-2 text-base font-semibold leading-snug text-foreground"
-        >
-          {product.name}
-        </h3>
-
+      {/* ===== Non-linked body: description / specs / brand hint ===== */}
+      <div className="flex flex-1 flex-col gap-3 p-4 pt-3">
         {product.shortDescription ? (
           <p className="line-clamp-2 text-sm text-muted-foreground">
             {product.shortDescription}
@@ -170,7 +198,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
         ) : null}
       </div>
 
-      {/* Footer */}
+      {/* ===== Independent footer: Add to Inquiry button ===== */}
       <div className="border-t border-border p-4">
         <Button
           type="button"

@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import Image from "next/image";
 import {
+  ArrowUpRight,
   CheckCircle2,
   Hammer,
   ListChecks,
@@ -51,9 +53,11 @@ interface ServiceCardProps {
 /**
  * Premium industrial service card — mirrors ProductCard pattern but for services.
  * - Icon fallback: Wrench (repair-maintenance) / Hammer (pembuatan-manufacturing).
+ * - Image + name wrapped in a single `<Link>` to `/services/[slug]`.
+ * - Hover overlay on the image: "Lihat detail" with arrow icon.
  * - Featured badge + category label.
  * - Shows processSteps count ("X langkah proses") if available.
- * - "Tambah ke Inquiry" button with type="service".
+ * - "Tambah ke Inquiry" button (independent — not inside the link) with type="service".
  */
 export function ServiceCard({ service, className }: ServiceCardProps) {
   const addItem = useCart((s) => s.addItem);
@@ -63,6 +67,8 @@ export function ServiceCard({ service, className }: ServiceCardProps) {
     const steps = service.processSteps ?? [];
     return steps.length;
   }, [service.processSteps]);
+
+  const detailHref = `/services/${service.slug}`;
 
   const handleAdd = () => {
     addItem({
@@ -81,59 +87,80 @@ export function ServiceCard({ service, className }: ServiceCardProps) {
 
   return (
     <article
-      className={cn("industrial-card flex flex-col", className)}
+      className={cn("industrial-card group flex flex-col", className)}
       aria-labelledby={`service-${service.id}-title`}
     >
-      {/* Image area */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-border bg-muted">
-        {service.image ? (
-          <Image
-            src={service.image}
-            alt={service.name}
-            fill
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="object-cover transition-transform duration-500 hover:scale-105"
-          />
-        ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent">
-            <ServiceCategoryGlyph
-              slug={service.category?.slug}
-              className="size-12 text-amber-accent/70"
+      {/* ===== Linked block: image + name ===== */}
+      <Link
+        href={detailHref}
+        aria-label={service.name}
+        className="flex flex-col"
+      >
+        {/* Image area */}
+        <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-border bg-muted">
+          {service.image ? (
+            <Image
+              src={service.image}
+              alt={service.name}
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
             />
-            <span className="text-2xl font-bold uppercase text-foreground/30">
-              {service.name.charAt(0)}
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent">
+              <ServiceCategoryGlyph
+                slug={service.category?.slug}
+                className="size-12 text-amber-accent/70"
+              />
+              <span className="text-2xl font-bold uppercase text-foreground/30">
+                {service.name.charAt(0)}
+              </span>
+            </div>
+          )}
+
+          {/* Featured badge */}
+          {service.featured ? (
+            <Badge className="absolute left-3 top-3 gap-1 border-transparent bg-[var(--accent-amber)] text-[oklch(0.18_0.02_255)] shadow-sm">
+              <Star className="size-3" aria-hidden="true" />
+              Featured
+            </Badge>
+          ) : null}
+
+          {/* Category label */}
+          {service.category?.name ? (
+            <Badge
+              variant="secondary"
+              className="absolute right-3 top-3 max-w-[60%] truncate border border-border/60 bg-background/80 text-foreground backdrop-blur"
+            >
+              {service.category.name}
+            </Badge>
+          ) : null}
+
+          {/* "Lihat detail" hover overlay */}
+          <div
+            className="absolute inset-0 flex items-center justify-center bg-primary/25 opacity-0 backdrop-blur-[2px] transition-opacity duration-300 group-hover:opacity-100"
+            aria-hidden="true"
+          >
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-background/95 px-3 py-1.5 text-sm font-semibold text-foreground shadow-sm">
+              Lihat detail
+              <ArrowUpRight className="size-4 text-amber-accent" />
             </span>
           </div>
-        )}
+        </div>
 
-        {/* Featured badge */}
-        {service.featured ? (
-          <Badge className="absolute left-3 top-3 gap-1 border-transparent bg-[var(--accent-amber)] text-[oklch(0.18_0.02_255)] shadow-sm">
-            <Star className="size-3" aria-hidden="true" />
-            Featured
-          </Badge>
-        ) : null}
-
-        {/* Category label */}
-        {service.category?.name ? (
-          <Badge
-            variant="secondary"
-            className="absolute right-3 top-3 max-w-[60%] truncate border border-border/60 bg-background/80 text-foreground backdrop-blur"
+        {/* Name (also part of the link) */}
+        <div className="p-4 pb-0">
+          <h3
+            id={`service-${service.id}-title`}
+            className="line-clamp-2 text-base font-semibold leading-snug text-foreground transition-colors group-hover:text-amber-accent"
           >
-            {service.category.name}
-          </Badge>
-        ) : null}
-      </div>
+            {service.name}
+          </h3>
+        </div>
+      </Link>
 
-      {/* Body */}
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <h3
-          id={`service-${service.id}-title`}
-          className="line-clamp-2 text-base font-semibold leading-snug text-foreground"
-        >
-          {service.name}
-        </h3>
-
+      {/* ===== Non-linked body: description / process step hint ===== */}
+      <div className="flex flex-1 flex-col gap-3 p-4 pt-3">
         {service.shortDescription ? (
           <p className="line-clamp-2 text-sm text-muted-foreground">
             {service.shortDescription}
@@ -153,7 +180,7 @@ export function ServiceCard({ service, className }: ServiceCardProps) {
         )}
       </div>
 
-      {/* Footer */}
+      {/* ===== Independent footer: Add to Inquiry button ===== */}
       <div className="border-t border-border p-4">
         <Button
           type="button"

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Sparkles,
   Wrench,
+  ChevronDown,
 } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import type { HeroSection as HeroSectionData } from "@/types";
@@ -74,6 +75,16 @@ export function HeroSection({ hero, whatsappNumber }: HeroSectionProps) {
       />
       <div
         className="absolute inset-0 -z-10 bg-engineering-grid opacity-40"
+        aria-hidden="true"
+      />
+      {/* Amber radial glow at top */}
+      <div
+        className="absolute inset-0 -z-10 bg-amber-radial opacity-60"
+        aria-hidden="true"
+      />
+      {/* Diagonal stripes accent at bottom edge */}
+      <div
+        className="absolute bottom-0 left-0 right-0 h-1 bg-diagonal-stripes opacity-50"
         aria-hidden="true"
       />
 
@@ -162,7 +173,7 @@ export function HeroSection({ hero, whatsappNumber }: HeroSectionProps) {
           </div>
 
           {/* Floating spec card (bottom-left) */}
-          <div className="absolute -bottom-5 -left-3 w-56 rounded-lg border border-border bg-background/95 p-4 shadow-xl backdrop-blur sm:-left-6">
+          <div className="absolute -bottom-5 -left-3 w-56 rounded-lg border border-border bg-background/95 p-4 shadow-xl backdrop-blur animate-float sm:-left-6">
             <div className="flex items-center gap-2.5">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-[var(--accent-amber)]/15">
                 <Sparkles
@@ -191,6 +202,25 @@ export function HeroSection({ hero, whatsappNumber }: HeroSectionProps) {
           </div>
         </motion.div>
       </div>
+
+      {/* Scroll indicator (bottom center) */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1, duration: 0.8 }}
+        className="absolute bottom-4 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1 text-primary-foreground/50 md:flex"
+        aria-hidden="true"
+      >
+        <span className="text-[10px] font-medium uppercase tracking-[0.2em]">
+          Scroll
+        </span>
+        <motion.div
+          animate={{ y: [0, 6, 0] }}
+          transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
+        >
+          <ChevronDown className="size-4" />
+        </motion.div>
+      </motion.div>
     </section>
   );
 }

@@ -7,16 +7,21 @@ import {
   CircleDot,
   Cog,
   Eye,
+  Factory,
   Fan,
   FileText,
+  FlaskConical,
   Flame,
+  Fuel,
   Hammer,
   MessageSquareText,
   Package,
   Sparkles,
   Target,
   Truck,
+  UtensilsCrossed,
   Wrench,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { db } from "@/lib/db";
@@ -25,7 +30,9 @@ import { siteConfig } from "@/config/site";
 import type {
   Category,
   CompanyProfile,
+  Faq,
   HeroSection as HeroSectionData,
+  IndustryServed,
   Product,
   Service,
   SiteSettings,
@@ -36,6 +43,8 @@ import { SectionHeading } from "@/components/public/section-heading";
 import { ProductCard } from "@/components/public/product-card";
 import { ServiceCard } from "@/components/public/service-card";
 import { CtaBand } from "@/components/public/cta-band";
+import { AnimatedStats } from "@/components/public/animated-stats";
+import { FaqAccordion } from "@/components/public/faq-accordion";
 
 /**
  * Homepage — server component.
@@ -52,8 +61,10 @@ import { CtaBand } from "@/components/public/cta-band";
  *  5. Featured products
  *  6. Featured services
  *  7. Process / how we work (4-step timeline)
- *  8. Categories showcase
- *  9. CTA band
+ *  8. Industries served
+ *  9. FAQ
+ * 10. Categories showcase
+ * 11. CTA band
  */
 
 // ===== Static capability data (from real brief — not invented) =====
@@ -135,6 +146,19 @@ const categoryIconMap: Record<string, LucideIcon> = {
   Package,
 };
 
+// ===== Industry icon lookup by stored `icon` string =====
+const industryIconMap: Record<string, LucideIcon> = {
+  Factory,
+  FlaskConical,
+  UtensilsCrossed,
+  Fuel,
+  Zap,
+  FileText,
+  Package,
+  Cog,
+  Wrench,
+};
+
 // ===== DB → typed public model mappers =====
 type ProductWithCategory = Prisma.ProductGetPayload<{ include: { category: true } }>;
 type ServiceWithCategory = Prisma.ServiceGetPayload<{ include: { category: true } }>;
@@ -214,6 +238,11 @@ export default async function HomePage() {
     productRows,
     serviceRows,
     productCategories,
+    productCount,
+    serviceCount,
+    categoryCount,
+    faqRows,
+    industryRows,
   ] = await Promise.all([
     db.heroSection.findUnique({ where: { id: "singleton" } }),
     db.companyProfile.findUnique({ where: { id: "singleton" } }),
@@ -233,6 +262,17 @@ export default async function HomePage() {
     db.category.findMany({
       where: { type: "product", active: true },
       orderBy: { order: "asc" },
+    }),
+    db.product.count(),
+    db.service.count(),
+    db.category.count(),
+    db.faq.findMany({
+      where: { active: true },
+      orderBy: [{ order: "asc" }, { createdAt: "desc" }],
+    }),
+    db.industryServed.findMany({
+      where: { active: true },
+      orderBy: [{ order: "asc" }, { name: "asc" }],
     }),
   ]);
 
@@ -286,11 +326,62 @@ export default async function HomePage() {
   const products = productRows.map(mapProduct);
   const services = serviceRows.map(mapService);
 
+  const faqs: Faq[] = faqRows.map((row) => ({
+    id: row.id,
+    question: row.question,
+    answer: row.answer,
+    category: row.category,
+    order: row.order,
+    active: row.active,
+  }));
+
+  const industries: IndustryServed[] = industryRows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    description: row.description,
+    icon: row.icon,
+    order: row.order,
+    active: row.active,
+  }));
+
   const whatsappNumber =
     siteSettings?.whatsappNumber || siteConfig.whatsappNumber;
 
   const establishedYear =
     companyProfile?.establishedYear || siteConfig.establishedYear;
+
+  // Stats for AnimatedStats section — uses catalog counts + years of operation.
+  // Note: icons are passed as string keys (see AnimatedStats ICON_MAP) because
+  // Lucide icon components are functions and cannot cross the server→client
+  // RSC boundary.
+  const yearsOfExperience = establishedYear
+    ? Math.max(0, new Date().getFullYear() - establishedYear)
+    : 0;
+
+  const animatedStats = [
+    {
+      label: "Tahun Pengalaman",
+      value: yearsOfExperience,
+      suffix: "+",
+      icon: "CalendarClock" as const,
+    },
+    {
+      label: "Produk",
+      value: productCount,
+      icon: "Package" as const,
+    },
+    {
+      label: "Layanan",
+      value: serviceCount,
+      icon: "Wrench" as const,
+    },
+    {
+      label: "Kategori",
+      value: categoryCount,
+      icon: "FolderTree" as const,
+    },
+  ];
 
   const aboutFirstParagraph = (companyProfile?.about || "")
     .split(/\n\n/)[0]
@@ -421,6 +512,24 @@ export default async function HomePage() {
               Selengkapnya tentang kami
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== 3b. Animated stats — "Angka yang Berbicara" ===== */}
+      <section
+        className="border-y border-border bg-card/50 py-16 md:py-24"
+        aria-label="Statistik performa CV. DUTA ENGINEERING"
+      >
+        <div className="container mx-auto px-4 md:px-6">
+          <SectionHeading
+            eyebrow="PERFORMANCE"
+            title="Angka yang Berbicara"
+            description="Pengalaman, katalog produk, layanan, dan kategori yang kami sediakan untuk mendukung operasional industri."
+          />
+
+          <div className="mt-10">
+            <AnimatedStats stats={animatedStats} />
           </div>
         </div>
       </section>
@@ -579,7 +688,74 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ===== 8. Categories showcase ===== */}
+      {/* ===== 8. Industries served ===== */}
+      {industries.length > 0 ? (
+        <section
+          className="border-y border-border bg-card/50 py-16 md:py-24"
+          aria-label="Industri yang dilayani CV. DUTA ENGINEERING"
+        >
+          <div className="container mx-auto px-4 md:px-6">
+            <SectionHeading
+              eyebrow="INDUSTRI YANG KAMI LAYANI"
+              title="Mitra Engineering Lintas Industri"
+              description="CV. DUTA ENGINEERING telah berkerjasama dengan berbagai sektor industri sejak tahun 2003."
+            />
+
+            <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6">
+              {industries.map((ind) => {
+                const Icon = industryIconMap[ind.icon || ""] ?? Factory;
+                return (
+                  <article
+                    key={ind.id}
+                    className="industrial-card group flex flex-col items-center gap-3 p-5 text-center"
+                  >
+                    <span className="flex size-12 items-center justify-center rounded-full border border-[var(--accent-amber)]/30 bg-[var(--accent-amber)]/10 transition-colors group-hover:border-[var(--accent-amber)]/60">
+                      <Icon
+                        className="size-5 text-amber-accent"
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <div className="flex flex-col gap-1">
+                      <h3 className="text-sm font-semibold text-foreground">
+                        {ind.name}
+                      </h3>
+                      {ind.description ? (
+                        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                          {ind.description}
+                        </p>
+                      ) : null}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* ===== 9. FAQ ===== */}
+      {faqs.length > 0 ? (
+        <section
+          className="py-16 md:py-24"
+          aria-label="Pertanyaan umum CV. DUTA ENGINEERING"
+        >
+          <div className="container mx-auto px-4 md:px-6">
+            <SectionHeading
+              align="center"
+              eyebrow="PERTANYAAN UMUM"
+              title="Hal yang Sering Ditanyakan"
+              description="Pertanyaan umum seputar produk, layanan, dan proses inquiry CV. DUTA ENGINEERING."
+            />
+
+            <FaqAccordion
+              faqs={faqs}
+              whatsappUrl={`https://wa.me/${whatsappNumber}`}
+            />
+          </div>
+        </section>
+      ) : null}
+
+      {/* ===== 10. Categories showcase ===== */}
       {productCategories.length > 0 ? (
         <section
           className="border-t border-border bg-card/50 py-16 md:py-24"

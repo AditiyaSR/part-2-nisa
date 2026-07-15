@@ -144,3 +144,32 @@ model InquiryLog {
   channel   String   @default("whatsapp")
   createdAt DateTime @default(now())
 }
+
+// ===== FAQ =====
+model Faq {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  category  String   @default("umum") // umum | produk | layanan | inquiry
+  order     Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active])
+}
+
+// ===== INDUSTRIES SERVED =====
+model IndustryServed {
+  id          String   @id @default(cuid())
+  name        String   // e.g. "Manufaktur", "Chemical", "Food & Beverage"
+  slug        String   @unique
+  description String?
+  icon        String?  // Lucide icon name
+  order       Int      @default(0)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([active])
+}

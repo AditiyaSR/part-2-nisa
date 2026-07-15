@@ -122,3 +122,24 @@ export interface AdminUserPublic {
   name: string;
   role: string;
 }
+
+// ===== FAQ =====
+export interface Faq {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+  order: number;
+  active: boolean;
+}
+
+// ===== Industry Served =====
+export interface IndustryServed {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  icon?: string | null;
+  order: number;
+  active: boolean;
+}

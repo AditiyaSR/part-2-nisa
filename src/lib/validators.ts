@@ -138,3 +138,25 @@ export type CompanyProfileInput = z.infer<typeof companyProfileSchema>;
 export type HeroInput = z.infer<typeof heroSchema>;
 export type SiteSettingsInput = z.infer<typeof siteSettingsSchema>;
 export type InquiryInput = z.infer<typeof inquirySchema>;
+
+// ===== FAQ =====
+export const faqSchema = z.object({
+  question: z.string().min(1, "Pertanyaan wajib").max(300),
+  answer: z.string().min(1, "Jawaban wajib").max(2000),
+  category: z.enum(["umum", "produk", "layanan", "inquiry"]).default("umum"),
+  order: z.number().int().min(0).max(9999).default(0),
+  active: z.boolean().default(true),
+});
+
+// ===== Industry Served =====
+export const industryServedSchema = z.object({
+  name: z.string().min(1, "Nama wajib").max(120),
+  slug: z.string().min(1).max(160).regex(/^[a-z0-9-]+$/, "Slug hanya huruf kecil, angka, dan strip"),
+  description: z.string().max(500).optional().nullable(),
+  icon: z.string().max(60).optional().nullable(),
+  order: z.number().int().min(0).max(9999).default(0),
+  active: z.boolean().default(true),
+});
+
+export type FaqInput = z.infer<typeof faqSchema>;
+export type IndustryServedInput = z.infer<typeof industryServedSchema>;

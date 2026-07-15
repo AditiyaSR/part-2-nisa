@@ -257,3 +257,166 @@ Unresolved / Next-phase recommendations:
 - Consider adding product detail pages (/products/[slug]) for richer catalog browsing
 - Consider adding NextAuth credentials provider for more robust auth (current custom session works but is minimal)
 - Production deployment: set ADMIN_PASSWORD env var to a strong value before going live
+
+---
+Task ID: feat1-feat2
+Agent: full-stack-developer (detail pages)
+Task: Build product & service detail pages with breadcrumbs, related items, process timeline
+
+Work Log:
+- Created src/components/public/breadcrumbs.tsx (server component) — reusable Breadcrumbs with ChevronRight separators, House icon default on first item, aria-label="breadcrumb", BreadcrumbList schema.org microdata, last item = current page (no link, aria-current="page").
+- Created src/components/public/add-to-inquiry-button.tsx ("use client") — reusable client wrapper around useCart addItem + openCart + sonner toast; takes InquiryItem {id, type, name, slug, image, shortDescription} + label/variant/size/className props.
+- Created src/app/(public)/products/[slug]/page.tsx (server component) — async params (Next.js 16), force-dynamic, generateMetadata returns {title: product.name, description}, fetches product (active only) + related (same category, take 4, fallback featured) + siteSettings; parses specs; layout: breadcrumbs (Home/Produk/[Name]) + 2-col grid (image gallery LEFT with thumbnail row + info RIGHT with badges/H1/short desc/specs table/brand equivalent amber card/AddToInquiryButton + WhatsApp outline button/trust indicators) + full description + related products section; notFound() on missing/inactive.
+- Created src/app/(public)/products/[slug]/not-found.tsx — custom 404 with EmptyState (PackageOpen icon, "Produk tidak ditemukan") + Kembali ke Produk + Ke Beranda.
+- Created src/app/(public)/services/[slug]/page.tsx (server component) — same pattern as product detail but for services; parses processSteps; layout: breadcrumbs (Home/Layanan/[Name]) + 2-col grid (image LEFT + info RIGHT) + full description + Proses Pengerjaan vertical timeline (numbered amber-bordered circles size-11, gradient left vertical line, bordered step cards with "Langkah N" eyebrow + title + description) + related services section.
+- Created src/app/(public)/services/[slug]/not-found.tsx — custom 404 with EmptyState (Wrench icon, "Layanan tidak ditemukan") + Kembali ke Layanan + Ke Beranda.
+- Updated src/components/public/product-card.tsx — added `group` class, wrapped image+name in single Link to /products/[slug] with aria-label, added "Lihat detail" hover overlay on image (bg-primary/25 backdrop-blur + chip with ArrowUpRight amber icon, opacity-0 group-hover:opacity-100 transition), name adds group-hover:text-amber-accent transition, body (description/specs/brand hint) + Add to Inquiry button remain OUTSIDE the link (no nested interactive elements).
+- Updated src/components/public/service-card.tsx — same treatment: group class, image+name wrapped in Link to /services/[slug], "Lihat detail" hover overlay, name group-hover:text-amber-accent.
+- Lint fix: initial run flagged 6 `react-hooks/static-components` errors because I assigned `const CategoryGlyph = categoryIcon(slug)` inside render. Fixed by declaring stable ProductCategoryGlyph / ServiceCategoryGlyph sub-components at module scope (take slug prop, switch on slug → render concrete icon), removed unused LucideIcon type import.
+
+Lint results:
+- `bun run lint` → PASS (0 errors, 0 warnings) after fixes.
+
+Smoke test (curl):
+- GET /products/mechanical-seal-made-in-japan → 200 (213 KB; H1 "Mechanical Seal Made in Japan"; specs table; brand equivalent amber card; 4 related mechanical-seal products; Made in Japan + Repair & Maintenance + Custom Manufacturing trust indicators; breadcrumbs Home/Produk/Mechanical Seal Made in Japan).
+- GET /products/nonexistent-xyz-slug → 404 (custom not-found page with EmptyState + "Kembali ke Produk" + "Ke Beranda" links).
+- GET /services/repair-mechanical-seal → 200 (201 KB; H1 "Repair Mechanical Seal"; Proses Pengerjaan timeline with numbered amber-bordered circles; 3 related services).
+- GET /services/nonexistent-xyz-slug → 404 (custom not-found with "Layanan tidak ditemukan").
+- GET / → 200 (homepage still renders with updated cards; "Lihat detail" overlay markup present; group class applied; product cards link to /products/[slug]).
+- GET /products → 200 (catalog still works).
+- GET /services → 200 (catalog still works).
+- No errors/warnings in dev.log after smoke tests.
+
+Stage Summary:
+- 6 new files (breadcrumbs, add-to-inquiry-button, products/[slug]/page.tsx, products/[slug]/not-found.tsx, services/[slug]/page.tsx, services/[slug]/not-found.tsx) + 2 modified files (product-card, service-card) complete the detail-page layer.
+- Product & service catalog cards now link to dedicated detail pages with rich layouts: image gallery with thumbnail row, specs table, brand equivalent amber card, WhatsApp deep link, trust indicators, related items.
+- Service detail pages add a premium vertical process-timeline ("Proses Pengerjaan") with numbered amber-bordered circles (size-11, border-2) connected by a gradient line, each step in a bordered card with "Langkah N" eyebrow.
+- Breadcrumbs are reusable across detail pages with schema.org BreadcrumbList microdata.
+- Custom 404 pages provide clear next-action CTAs (EmptyState + Kembali ke katalog + Ke Beranda) instead of the default Next.js 404.
+- All pages render server-side with direct Prisma access (no API waterfalls), parse JSON fields (specs/processSteps) before passing to client cards.
+- generateMetadata returns just the product/service name as title (root layout applies `%s — CV. DUTA ENGINEERING` template); openGraph + twitter cards included.
+- Industrial dark navy + amber accent theme honored consistently (no blue/indigo, no emoji, Lucide icons only).
+- Responsive at 375px (stacked 1-col grid, full-width image), 768px, 1024px+ (2-col layout), 1440px (max-w-7xl container).
+- Next: detail pages end-to-end functional. The B2B website now has a complete catalog browsing experience from list → detail → inquiry.
+
+---
+Task ID: feat4-feat6
+Agent: full-stack-developer (admin inquiries + UI features)
+Task: Build admin inquiry management, animated stats counter, back-to-top, cookie consent
+
+Work Log:
+
+Files created:
+- src/app/api/admin/inquiries/route.ts — GET (list, paginated) admin-guarded via requireAdmin/unauthorized. Validates `page` (default 1) & `limit` (default 20, clamped to 50). Optional `search` filters on `message` (contains). Returns `{ items, total, page, limit, totalPages }`. Each inquiry: `{ id, items: CartItem[], message, channel, createdAt }` — items JSON string parsed before return. Ordered by createdAt desc.
+- src/app/api/admin/inquiries/[id]/route.ts — GET (single, 404 if missing) + DELETE (hard delete, returns `{ ok: true }`). Admin-guarded. items JSON parsed into CartItem[] on GET.
+- src/app/admin/(protected)/inquiries/page.tsx — Server component, fetches top 50 inquiries via direct `db.inquiryLog.findMany({ orderBy: { createdAt: "desc" }, take: 50 })` + `db.inquiryLog.count()` in Promise.all. Renders table (Tanggal id-ID, Items with first-item name + "+N item lainnya" badge, Jumlah = total qty, Pesan line-clamp-2, Kanal badge, Aksi). Each row has "Lihat Detail" button → InquiryDetailDialog + DeleteButton (reuse from @/components/admin/delete-button). Empty state when none. Header "Inquiry" + count badge.
+- src/components/admin/inquiry-detail-dialog.tsx — "use client". Dialog showing full inquiry: title + short id (mono badge) + formatted date, scrollable items list (each with type badge Produk/Jasa, name, qty, short description), customer message preserved via whitespace-pre-wrap, channel badge, "Hapus Inquiry" button (DELETE + sonner toast + close + onSuccess callback). Uses shadcn Dialog + ScrollArea (max-h-[70vh] scrollbar-thin).
+- src/components/public/animated-stats.tsx — "use client". Animated counter grid: 2-col mobile, 4-col desktop. IntersectionObserver triggers once when 20% visible. Counts up over 1.5s with easeOutExpo via requestAnimationFrame. Each card: amber icon circle, large tabular-nums number (text-4xl md:text-5xl font-bold), muted label, hover amber glow + border highlight. **Important:** icons passed as string keys (CalendarClock/FolderTree/Package/Wrench) via ICON_MAP on client side — Lucide components are functions and cannot cross the server→client RSC boundary.
+- src/components/layout/back-to-top.tsx — "use client". Fixed bottom-right circular size-10 button (z-40). Appears when scrollY > 400px via passive scroll listener (throttled with requestAnimationFrame; cleanup on unmount). Smooth-scroll to top on click. Amber border + bg-background/90 backdrop-blur + shadow. Hover: scale-105 + amber glow. aria-label="Kembali ke atas". Animate in/out via opacity + translate CSS transition (no framer-motion dep needed).
+- src/components/layout/cookie-consent.tsx — "use client". Fixed bottom banner (z-50). Only renders if localStorage "duta-cookie-consent" key absent — checked inside useEffect to avoid SSR hydration mismatch. ShieldCheck amber icon + cookie text + "Setuju" (primary) / "Tolak" (outline) buttons. Either click writes "accepted"/"rejected" to localStorage and hides banner. Slide-up CSS animation. Mobile: stacked column; ≥sm: row layout. bg-background/95 backdrop-blur border-t shadow-lg.
+
+Files modified:
+- src/app/(public)/page.tsx — Added 3 count queries (db.product.count, db.service.count, db.category.count) to existing Promise.all (now 9 items). Added new section "3b. Animated stats — Angka yang Berbicara" between company profile (section 3) and capabilities (section 4). Section uses bg-card/50 border-y py-16 md:py-24 with SectionHeading eyebrow="PERFORMANCE" + AnimatedStats. Stats: Tahun Pengalaman (currentYear - establishedYear, suffix "+"), Produk (count), Layanan (count), Kategori (count). Removed unused CalendarClock/FolderTree imports after switching to string-key icon lookup.
+- src/app/(public)/layout.tsx — Mounted <BackToTop /> and <CookieConsent /> after <CartDrawer /> (both client components rendering fixed overlays).
+- src/components/admin/admin-shell.tsx — Added MessageSquareText import. Inserted `{ label: "Inquiry", href: "/admin/inquiries", icon: MessageSquareText }` into NAV_ITEMS after Kategori and before Profil Perusahaan. Added `inquiries: "Inquiry"` to breadcrumb labelMap.
+
+Lint results:
+- `bun run lint` → PASS (0 errors, 0 warnings).
+- `bunx tsc --noEmit` → 0 errors in any file touched by this task (only pre-existing errors in examples/, skills/, src/lib/security.ts which are outside scope).
+
+Stage Summary:
+- Admin inquiry management fully wired: API (list GET / single GET / DELETE), admin page with table + detail dialog + delete-with-confirm, sidebar nav entry. Reuses DeleteButton component for consistency.
+- Animated stats counter: counts up on scroll-into-view with easeOutExpo, premium industrial card styling with amber hover glow. Important fix: pass icons as string keys (ICON_MAP on client) — Lucide components are functions and cannot cross RSC boundary.
+- Back-to-top + cookie-consent: lightweight client overlays mounted in public layout, accessible, no extra runtime deps.
+- All new code follows existing conventions: api-helpers (ok/err/unauthorized/notFound/handleError/requireAdmin), "use client" directives, Lucide icons only, no emoji, amber accent, no blue/indigo, responsive at 375/768/1280/1440.
+
+---
+Task ID: cron-review-1 (QA + new features + styling enhancement)
+Agent: main (cron-triggered web dev review)
+Task: Assess project status, perform QA, add new features (detail pages, navbar search, animated stats, admin inquiry management, back-to-top, cookie consent), improve styling
+
+Work Log:
+- Read full worklog.md to understand project state (B2B site for CV. DUTA ENGINEERING fully built: 5 public pages, admin CMS, cart + WhatsApp checkout, security headers)
+- QA testing via agent-browser:
+  - Homepage: all sections render, no console errors
+  - Products page: category filter + search work (filtered "seal" → 7 products)
+  - Admin login + dashboard: working
+  - No bugs found in existing functionality
+- Built new features via 2 parallel subagents + direct implementation:
+
+  FEATURE 1 — Product detail pages (subagent feat1-feat2):
+  - src/components/public/breadcrumbs.tsx (reusable, with schema.org microdata)
+  - src/components/public/add-to-inquiry-button.tsx (client wrapper for server pages)
+  - src/app/(public)/products/[slug]/page.tsx (full detail: breadcrumbs, image gallery, specs table, brand equivalent card, add to inquiry + WhatsApp buttons, related products)
+  - src/app/(public)/products/[slug]/not-found.tsx (custom 404)
+  - Updated product-card.tsx (image + name now link to detail page with hover overlay)
+
+  FEATURE 2 — Service detail pages (subagent feat1-feat2):
+  - src/app/(public)/services/[slug]/page.tsx (detail with vertical process timeline, related services)
+  - src/app/(public)/services/[slug]/not-found.tsx (custom 404)
+  - Updated service-card.tsx (links to detail page)
+
+  FEATURE 3 — Navbar search with autocomplete (direct implementation):
+  - src/app/api/public/search/route.ts (combined products + services search, top 5 each)
+  - src/components/layout/navbar-search.tsx (debounced 250ms, grouped dropdown, keyboard nav ArrowUp/Down/Enter, Cmd+K shortcut, click-outside close, mobile toggle)
+  - Updated site-header.tsx (desktop search bar + mobile search toggle button)
+
+  FEATURE 4 — Animated stats counter (subagent feat4-feat6):
+  - src/components/public/animated-stats.tsx (IntersectionObserver-triggered count-up, easeOutExpo, 4 stats)
+  - Updated homepage: new "Angka yang Berbicara" section (years experience, products, services, categories)
+
+  FEATURE 5 — Back-to-top + cookie consent (subagent feat4-feat6):
+  - src/components/layout/back-to-top.tsx (fixed bottom-right, appears after 400px scroll, smooth scroll, amber accent)
+  - src/components/layout/cookie-consent.tsx (fixed bottom banner, localStorage persistence, Setuju/Tolak buttons)
+  - Updated (public)/layout.tsx (mounted both overlays)
+
+  FEATURE 6 — Admin inquiry management (subagent feat4-feat6):
+  - src/app/api/admin/inquiries/route.ts (GET list, paginated, searchable)
+  - src/app/api/admin/inquiries/[id]/route.ts (GET detail + DELETE)
+  - src/app/admin/(protected)/inquiries/page.tsx (list table with Tanggal/Items/Jumlah/Pesan/Kanal/Aksi)
+  - src/components/admin/inquiry-detail-dialog.tsx (full detail dialog with items, message, delete)
+  - Updated admin-shell.tsx (added Inquiry nav item with MessageSquareText icon)
+
+  STYLING ENHANCEMENTS (direct implementation):
+  - Enhanced globals.css with premium utilities:
+    - .glow-amber, .glow-soft (amber glow shadows)
+    - .bg-diagonal-stripes (industrial hazard accent)
+    - .bg-amber-radial (radial amber glow for hero)
+    - .border-top-amber (gradient section divider)
+    - .text-gradient-amber (gradient text)
+    - .animated-underline (hover underline animation)
+  - Added keyframe animations: fade-up, fade-in, scale-in, slide-down, marquee, pulse-glow, shimmer, float
+  - Enhanced hero-section.tsx: amber radial glow, diagonal stripes accent at bottom, floating spec card animation, scroll indicator with bouncing chevron
+  - Added smooth scroll behavior + focus-visible amber outline globally
+
+- Verification (agent-browser end-to-end):
+  - Homepage: search bar visible, "Angka yang Berbicara" stats section renders, no console errors
+  - Search: typing "seal" → 5 products + 5 services in grouped dropdown, click navigates to detail page ✓
+  - Product detail (/products/mechanical-seal-made-in-japan): breadcrumbs, H1, specs section, add to inquiry button, related products (4 items) ✓
+  - Service detail (/services/repair-mechanical-seal): breadcrumbs, H1, process timeline (4 steps), related services (3 items) ✓
+  - Admin inquiries page: table with Lihat detail + Hapus buttons ✓
+  - Inquiry detail dialog: ITEM INQUIRY + PESAN PELANGGAN sections + Hapus Inquiry button ✓
+  - Back-to-top: appears after scroll, "Kembali ke atas" label ✓
+  - Cookie consent: "Pemberitahuan cookie" region with Setuju/Tolak buttons, dismisses on click ✓
+  - Mobile (375px): search toggle button works, navbar search appears below navbar ✓
+  - Lint: 0 errors, 0 warnings
+  - Dev log: no errors
+
+Stage Summary:
+- 16 new files created, 5 existing files modified
+- Website now has full catalog browsing experience: list → detail → add to inquiry → WhatsApp checkout
+- B2B buyers can quick-search from any page via navbar (Cmd+K shortcut)
+- Admin can manage all inquiries (view full details, delete)
+- Premium styling: amber glow effects, diagonal stripes, animated stats, floating elements, scroll indicator
+- UX polish: back-to-top, cookie consent, breadcrumbs, smooth scroll, focus-visible outlines
+- All features verified end-to-end via agent-browser
+- No bugs or errors
+
+Next-phase recommendations:
+- Add product image gallery (multiple images per product) — currently single image
+- Add FAQ section (CMS-driven) on homepage or about
+- Add sitemap.xml + robots.txt for SEO
+- Add Open Graph image generation for product detail pages
+- Add email notification when inquiry is submitted (via SMTP)
+- Add export inquiry to CSV/Excel in admin
+- Add product comparison feature (compare 2-3 products side by side)
